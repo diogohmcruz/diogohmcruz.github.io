@@ -55,20 +55,33 @@ html[data-state="screen"] #legend {
   background: linear-gradient(transparent, #000 45%);
 }
 html[data-state="boot"] #legend, html[data-state="boot"] #sound { opacity: 0; }
-.key { display: inline-flex; align-items: center; pointer-events: auto; font-size: clamp(.8rem, min(2.6vh, 3.7vw), 1.5rem); white-space: nowrap; }
+.key { display: inline-flex; align-items: center; pointer-events: auto; font-size: clamp(.75rem, min(2.6vh, 3.3vw), 1.5rem); white-space: nowrap; }
 #stick { pointer-events: none; }
-.key i {
-  display: grid; place-items: center;
-  width: 2em; height: 2em; border-radius: 50%;
-  font-style: normal; font-weight: 800; font-size: 1.1em;
+/* Key names on a soft light: red to go back, green to go on. */
+.key i { position: relative; font-style: normal; font-weight: 800; padding: .3em .55em; }
+.key > span::before { content: "···"; margin: 0 .55em 0 .15em; letter-spacing: .05em; }
+#back i { background: radial-gradient(closest-side, #c0123c 20%, rgba(192, 18, 60, .5) 60%, transparent); }
+#confirm i { background: radial-gradient(closest-side, #0c8f63 20%, rgba(12, 143, 99, .5) 60%, transparent); }
+/* The four arrow keys, as on a keyboard. */
+.key .arrows { display: grid; grid-template: repeat(2, .92em) / repeat(3, .92em); gap: .12em; padding: 0 .3em 0 0; }
+.arrows b { display: grid; place-items: center; border-radius: .16em; background: linear-gradient(#8c8c94, #4d4d55); }
+.arrows b::before { content: ""; width: .46em; height: .4em; background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.arrows b:nth-child(1) { grid-area: 1 / 2; }
+.arrows b:nth-child(2) { grid-area: 2 / 1; }
+.arrows b:nth-child(3) { grid-area: 2 / 2; }
+.arrows b:nth-child(4) { grid-area: 2 / 3; }
+.arrows b:nth-child(2)::before { transform: rotate(-90deg); }
+.arrows b:nth-child(3)::before { transform: rotate(180deg); }
+.arrows b:nth-child(4)::before { transform: rotate(90deg); }
+html[data-state="screen"] .arrows b:is(:nth-child(1), :nth-child(3)) { opacity: .3; } /* only left and right are active */
+.key .touch { display: none; background: radial-gradient(closest-side, #77777f 20%, rgba(119, 119, 127, .45) 60%, transparent); }
+@media (hover: none) and (pointer: coarse) { /* phones have no arrow keys */
+  .key .arrows { display: none; }
+  .key .touch { display: block; }
 }
-.key > span::before { content: "···"; margin: 0 .55em 0 .3em; letter-spacing: .05em; }
-#back i { background: radial-gradient(circle, #c0123c 12%, rgba(192, 18, 60, .55) 40%, transparent 70%); }
-#confirm i { background: radial-gradient(circle, #0c8f63 12%, rgba(12, 143, 99, .55) 40%, transparent 70%); }
-#stick i { width: 1.3em; height: 1.3em; margin-right: .2em; background: radial-gradient(circle, #a9a9ae 0 22%, #55555b 26% 40%, #8c8c92 46% 58%, #3d3d42 70%); }
 button.key:hover i, button.key:focus-visible i { filter: brightness(1.6); }
 button.key:focus-visible { outline: none; }
-button.key:focus-visible i { box-shadow: 0 0 .9em rgba(255, 255, 255, .35); }
+button.key:focus-visible span { text-shadow: 0 0 .7em #fff; }
 
 #sound {
   position: fixed; z-index: 4; right: max(1rem, env(safe-area-inset-right)); top: max(.9rem, env(safe-area-inset-top));

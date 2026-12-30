@@ -60,6 +60,7 @@ function update(to: State) {
   const chooses = paged || (to === 'screen' && section === 'about');
   stick.hidden = !(to === 'menu' || chooses);
   stick.querySelector('span')!.textContent = to === 'menu' ? 'Menu Selection' : 'Select';
+  stick.querySelector('.touch')!.textContent = paged ? 'Swipe' : 'Tap';
   back.hidden = to === 'menu' || to === 'boot';
   back.querySelector('span')!.textContent = to === 'screen' ? 'Finish' : 'Cancel';
   confirm.hidden = !(to === 'face' || (to === 'screen' && section === 'about'));
@@ -218,8 +219,8 @@ addEventListener('keydown', (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || state === 'boot') return;
   const { key } = event;
   const onControl = !!(event.target as HTMLElement).closest?.('button, a');
-  if (key === 'Escape' || key === 'Backspace' || key === 'b') goBack();
-  else if (key === 'a' || (key === 'Enter' && !onControl)) goOn();
+  if (key === 'Escape' || key === 'Backspace') goBack();
+  else if (key === 'Enter' && !onControl) goOn();
   else if (state === 'menu' && arrows[key]) void show(arrows[key]);
   else if (state === 'face' && opposite[section!] === key) void show(null);
   else if (state === 'screen' && (key === 'ArrowLeft' || key === 'ArrowRight')) browse(key === 'ArrowLeft' ? -1 : 1);
