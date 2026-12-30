@@ -2,7 +2,7 @@
  "agreed": {
   "tile": "#164a5a",
   "frames": 16,
-  "stamp": "1095394047"
+  "stamp": "bbf2aed1fa"
  },
  "angular": {
   "tile": "#39406e",
@@ -22,12 +22,12 @@
  "aws": {
   "tile": "#232f4e",
   "frames": 18,
-  "stamp": "026f4fc51a"
+  "stamp": "611ee65cc0"
  },
  "bell": {
   "tile": "#1f4a8c",
   "frames": 17,
-  "stamp": "2dbee57dc3"
+  "stamp": "08ee59391f"
  },
  "bitbucket": {
   "tile": "#0052CC",
@@ -37,47 +37,47 @@
  "bolt": {
   "tile": "#4a2b8c",
   "frames": 20,
-  "stamp": "b3d5ceef3a"
+  "stamp": "230dc07c5b"
  },
  "book": {
   "tile": "#0e4d48",
   "frames": 17,
-  "stamp": "71905e6d0e"
+  "stamp": "1eaa3c27a7"
  },
  "bricks": {
   "tile": "#5a2350",
   "frames": 23,
-  "stamp": "232aca527e"
+  "stamp": "9dfc6ae945"
  },
  "camera": {
   "tile": "#3a3f5c",
   "frames": 17,
-  "stamp": "c94e7dbbb5"
+  "stamp": "52739757b4"
  },
  "car": {
   "tile": "#17375e",
   "frames": 8,
-  "stamp": "f88ae206b7"
+  "stamp": "3e439a75bf"
  },
  "check": {
   "tile": "#1c5a34",
   "frames": 12,
-  "stamp": "3b40da25b5"
+  "stamp": "57c2374b17"
  },
  "cloud": {
   "tile": "#0a4a8c",
   "frames": 12,
-  "stamp": "0892a3e7cd"
+  "stamp": "fa2e440c73"
  },
  "cocktail": {
   "tile": "#5c2a55",
   "frames": 12,
-  "stamp": "41d73d8e28"
+  "stamp": "fd9b5df125"
  },
  "coins": {
   "tile": "#1b4a3c",
   "frames": 20,
-  "stamp": "41189d9f23"
+  "stamp": "fda037c2b4"
  },
  "confluence": {
   "tile": "#39406e",
@@ -92,7 +92,7 @@
  "cube": {
   "tile": "#1a2c5c",
   "frames": 12,
-  "stamp": "e535dd5a85"
+  "stamp": "215ba05f0f"
  },
  "cucumber": {
   "tile": "#23D96C",
@@ -107,7 +107,7 @@
  "database": {
   "tile": "#1f4f8a",
   "frames": 9,
-  "stamp": "34e9835db2"
+  "stamp": "90f124ec50"
  },
  "datadog": {
   "tile": "#632CA6",
@@ -117,12 +117,12 @@
  "defects": {
   "tile": "#7a2430",
   "frames": 12,
-  "stamp": "459e026e25"
+  "stamp": "3d09ba4d48"
  },
  "degree": {
   "tile": "#23307c",
   "frames": 12,
-  "stamp": "58eb5f7889"
+  "stamp": "ab4bf1f014"
  },
  "docker": {
   "tile": "#6172FF",
@@ -132,12 +132,12 @@
  "english": {
   "tile": "#2c6f8c",
   "frames": 12,
-  "stamp": "91730b6d06"
+  "stamp": "d847727e40"
  },
  "exchange": {
   "tile": "#1f3f7a",
   "frames": 12,
-  "stamp": "9a3ab48cc0"
+  "stamp": "e51221512c"
  },
  "flyway": {
   "tile": "#CC0200",
@@ -187,7 +187,7 @@
  "headset": {
   "tile": "#1f4a8c",
   "frames": 12,
-  "stamp": "e06952aeeb"
+  "stamp": "3b4e1636b0"
  },
  "hibernate": {
   "tile": "#59666C",
@@ -227,7 +227,7 @@
  "key": {
   "tile": "#3a2a8c",
   "frames": 19,
-  "stamp": "7d0048c593"
+  "stamp": "38335865ca"
  },
  "kibana": {
   "tile": "#005571",
@@ -242,42 +242,42 @@
  "lips": {
   "tile": "#5a1840",
   "frames": 12,
-  "stamp": "2f9bd88b03"
+  "stamp": "2619178578"
  },
  "loop": {
   "tile": "#1c5570",
   "frames": 12,
-  "stamp": "5e68f6260d"
+  "stamp": "4d8ee9788f"
  },
  "mask": {
   "tile": "#2a5a3a",
   "frames": 18,
-  "stamp": "59cb62e87d"
+  "stamp": "d417ac0a78"
  },
  "medal-1": {
   "tile": "#4b1d5e",
   "frames": 24,
-  "stamp": "e16038bc18"
+  "stamp": "8f37e06571"
  },
  "medal-2": {
   "tile": "#1d3a6e",
   "frames": 24,
-  "stamp": "3cff004eb5"
+  "stamp": "7738af2d54"
  },
  "medal-code": {
   "tile": "#1b4a3c",
   "frames": 24,
-  "stamp": "2d07e4a8c8"
+  "stamp": "a931f3466c"
  },
  "meeples": {
   "tile": "#4d6b34",
   "frames": 18,
-  "stamp": "86a2baff61"
+  "stamp": "3b9955b28f"
  },
  "miniature": {
-  "tile": "#4a2c10",
+  "tile": "#6b1f2a",
   "frames": 26,
-  "stamp": "0aa422e959"
+  "stamp": "af2bee73a1"
  },
  "mongodb": {
   "tile": "#47A248",
@@ -287,7 +287,7 @@
  "monitor": {
   "tile": "#3b2a7a",
   "frames": 12,
-  "stamp": "aeffc4d800"
+  "stamp": "97aec42694"
  },
  "openapiinitiative": {
   "tile": "#6BA539",
@@ -317,27 +317,27 @@
  "paper": {
   "tile": "#1d4f63",
   "frames": 20,
-  "stamp": "91bc85f9eb"
+  "stamp": "3f5726f549"
  },
  "payment": {
   "tile": "#5a2a86",
   "frames": 24,
-  "stamp": "5ea06a76f8"
+  "stamp": "83ac149b1c"
  },
  "plant": {
   "tile": "#2b2f45",
   "frames": 23,
-  "stamp": "2d50164f21"
+  "stamp": "ecb64fd11b"
  },
  "plug": {
   "tile": "#203f6b",
   "frames": 12,
-  "stamp": "c10d53582a"
+  "stamp": "40bd2222c8"
  },
  "portuguese": {
   "tile": "#123f2a",
   "frames": 12,
-  "stamp": "95ab9affb6"
+  "stamp": "27a3fa57d4"
  },
  "postgresql": {
   "tile": "#4169E1",
@@ -357,7 +357,7 @@
  "red-green": {
   "tile": "#222a55",
   "frames": 12,
-  "stamp": "616c8f6e64"
+  "stamp": "44e51146fe"
  },
  "redhatopenshift": {
   "tile": "#EE0000",
@@ -377,17 +377,17 @@
  "services": {
   "tile": "#0f5a54",
   "frames": 12,
-  "stamp": "b5aa178fb6"
+  "stamp": "c6d37a921b"
  },
  "shield": {
   "tile": "#6b3a12",
   "frames": 12,
-  "stamp": "be98004799"
+  "stamp": "f1b4f6ca0f"
  },
  "shop": {
   "tile": "#254a6b",
   "frames": 12,
-  "stamp": "1492c02250"
+  "stamp": "5bf1bdb5e4"
  },
  "sonarqubeserver": {
   "tile": "#126ED3",
@@ -402,22 +402,22 @@
  "sql": {
   "tile": "#274b57",
   "frames": 12,
-  "stamp": "a4347b26fa"
+  "stamp": "ed12b37348"
  },
  "stream": {
   "tile": "#2b2f45",
   "frames": 12,
-  "stamp": "2064102d5c"
+  "stamp": "8185361607"
  },
  "tasks": {
   "tile": "#24508f",
   "frames": 16,
-  "stamp": "78d6ed5fa9"
+  "stamp": "db752ed31d"
  },
  "team": {
   "tile": "#273a86",
   "frames": 12,
-  "stamp": "38b4942642"
+  "stamp": "b1ed8cafd9"
  },
  "terraform": {
   "tile": "#844FBA",
@@ -427,7 +427,7 @@
  "thesis": {
   "tile": "#5b1f3a",
   "frames": 12,
-  "stamp": "934268dec1"
+  "stamp": "b958722682"
  },
  "typescript": {
   "tile": "#3178C6",
@@ -442,6 +442,6 @@
  "upload": {
   "tile": "#0a4a8c",
   "frames": 10,
-  "stamp": "b9291b3cef"
+  "stamp": "2ff187f246"
  }
 }

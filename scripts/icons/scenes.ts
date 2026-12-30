@@ -128,29 +128,30 @@ const brush = (paint: Color) =>
   all(
     solid(rod([0, -0.02, 0], [0.13, 0.22, 0.02], 0.02, 0.1), (_, y) => mix(paint, rgb('#7a4a22'), ease(y, 0.08, 0.2)), PLASTIC),
     solid(rod([0.15, 0.26, 0.02], [0.25, 0.46, 0.03], 0.1, 0.085), SILVER, METAL),
-    solid(rod([0.26, 0.48, 0.03], [0.72, 1.36, 0.06], 0.08, 0.04), RED, { gloss: 0.8 }),
+    solid(rod([0.26, 0.48, 0.03], [0.72, 1.36, 0.06], 0.08, 0.04), rgb('#f0a53a'), { gloss: 0.8 }),
   ).y(Math.PI - 0.4);
 
 /** A soldier with alien armour on a round base: a smooth helmet with one lens at its side, and one large square shoulder plate. */
 function warrior(): Solid {
-  const armour = rgb('#e8892c');
-  const cloth = rgb('#3b2c2a');
-  const gun = rgb('#3a4152');
+  const armour = rgb('#f1f2f6');
+  const mark = rgb('#e01226');
+  const cloth = rgb('#23242e');
+  const gun = rgb('#343a4a');
   const plate = { gloss: 0.45 };
   const leg = (side: number) =>
     all(
       solid(join(rod([side * 0.15, -0.34, 0], [side * 0.27, -0.56, 0.08], 0.11, 0.09), rod([side * 0.27, -0.56, 0.08], [side * 0.3, -0.76, -0.02], 0.085, 0.07)), cloth, MATTE),
       solid(box(0.12, 0.13, 0.06, 0.03), armour, plate).x(-0.25).z(side * 0.3).at(side * 0.22, -0.42, 0.13),
       solid(box(0.085, 0.07, 0.05, 0.02), armour, plate).at(side * 0.29, -0.58, 0.18),
-      solid(egg(0.1, 0.06, 0.15), rgb('#5a7196')).at(side * 0.31, -0.8, 0.06),
+      solid(egg(0.1, 0.06, 0.15), mark).at(side * 0.31, -0.8, 0.06),
     );
   const helmet = all(
-    solid(melt(0.1, egg(0.29, 0.27, 0.33), shift(box(0.19, 0.17, 0.14, 0.05), 0, -0.08, 0.2)), armour, plate),
+    // Two red stripes go over the helmet, at the side that has no lens.
+    solid(melt(0.1, egg(0.29, 0.27, 0.33), shift(box(0.19, 0.17, 0.14, 0.05), 0, -0.08, 0.2)), (x, y) => (y > 0.02 && ((x > -0.17 && x < -0.09) || (x > -0.05 && x < 0)) ? mark : armour), plate),
     solid(box(0.1, 0.12, 0.03, 0.02), DARK, PLASTIC).at(0.075, -0.05, 0.335),
-    solid(join(shift(ball(0.052), 0.075, 0, 0.36), shift(ball(0.036), 0.075, -0.1, 0.36)), rgb('#ff2a1a'), glow(1.6)),
+    solid(join(shift(ball(0.052), 0.075, 0, 0.36), shift(ball(0.036), 0.075, -0.1, 0.36)), rgb('#2ab4ff'), glow(1.4)),
     solid(tube(0.09, 0.05, 0.02), armour, plate).z(Math.PI / 2).at(-0.29, -0.06),
     solid(box(0.03, 0.2, 0.06, 0.02), armour, plate).x(-0.3).at(-0.31, 0.16, -0.06),
-    solid(box(0.03, 0.1, 0.012, 0.005), WHITE).x(-0.7).at(-0.1, 0.2, 0.2),
   );
   return all(
     solid(tube(0.6, 0.07, 0.03), rgb('#6b4a2f'), MATTE).at(0, -0.93),
@@ -158,15 +159,15 @@ function warrior(): Solid {
     leg(-1), leg(1),
     solid(melt(0.08, shift(egg(0.25, 0.26, 0.17), 0, -0.02), shift(egg(0.21, 0.14, 0.15), 0, -0.28)), cloth, MATTE),
     solid(box(0.27, 0.2, 0.12, 0.07), armour, plate).at(0, 0.03, 0.11),
-    solid(disc(0.1, 0.03, 0.015), WHITE).at(-0.06, 0.03, 0.23),
+    solid(disc(0.105, 0.035, 0.015), mark, PLASTIC).at(-0.05, 0.04, 0.23),
     helmet.size(1.12).y(0.3).at(0, 0.5, 0.05),
     solid(join(rod([-0.3, 0.1, 0], [-0.4, -0.16, 0.16], 0.085), rod([-0.4, -0.16, 0.16], [-0.14, -0.2, 0.38], 0.075)), cloth, MATTE),
     solid(join(rod([0.34, 0.06, 0.05], [0.4, -0.16, 0.24], 0.085), rod([0.4, -0.16, 0.24], [0.28, -0.2, 0.42], 0.075)), cloth, MATTE),
     solid(box(0.13, 0.12, 0.13, 0.04), armour, plate).z(0.35).at(-0.36, 0.12, 0.02),
-    all(solid(box(0.21, 0.29, 0.05, 0.03), armour, plate), solid(disc(0.1, 0.03, 0.01), WHITE).at(0, 0.05, 0.04)).y(0.55).z(0.32).at(0.44, 0.1, 0.17),
+    all(solid(box(0.21, 0.29, 0.05, 0.03), armour, plate), solid(disc(0.125, 0.035, 0.015), mark, PLASTIC).at(0, 0.06, 0.04), solid(box(0.2, 0.03, 0.055, 0.01), mark, plate).at(0, -0.2)).y(0.55).z(0.32).at(0.44, 0.1, 0.17),
     all(
       solid(box(0.46, 0.06, 0.05, 0.02), gun, PLASTIC),
-      solid(box(0.24, 0.105, 0.085, 0.03), armour, plate).at(0.36, 0.02),
+      solid(box(0.24, 0.105, 0.085, 0.03), (x) => (x > 0.1 && x < 0.16 ? mark : armour), plate).at(0.36, 0.02),
       solid(shift(tube(0.05, 0.06), 0, 0.64), gun, METAL).z(-Math.PI / 2),
       solid(ball(0.05), rgb('#7fe9ff'), glow(0.9)).at(0.34, 0.02, 0.09),
     ).z(0.08).at(0.06, -0.24, 0.46),
@@ -221,14 +222,31 @@ const bird = wood(
     return eye < 1 ? (eye > 0.78 || oval(x, y, -0.1, 0.19, 0.06, 0.075) < 1 ? BLACK : WHITE) : null;
   },
 );
-/** A map of an autumn forest with a river, paths and clearings. */
+/** The map of an autumn forest: clearings with a white edge, paths between them, and a river. x goes from -1 to 1, and z from -0.8 to 0.8. */
+const CLEARINGS: Point[] = [[-0.7, -0.44], [0, -0.58], [0.7, -0.5], [-0.24, -0.16], [0.36, -0.12], [-0.8, 0.02], [0.8, 0.04], [-0.52, 0.5], [0.04, 0.34], [0.54, 0.48]];
+const PATHS = [[0, 1], [1, 2], [0, 5], [1, 3], [1, 4], [2, 4], [3, 5], [3, 8], [4, 6], [5, 7], [4, 8], [7, 8], [8, 9], [6, 9]].map(([a, b]) => line([CLEARINGS[a], CLEARINGS[b]], 0.032));
+const SUITS = [rgb('#e2502b'), rgb('#f3c63a'), rgb('#f08f4c')];
 const forest = (x: number, z: number): Color => {
-  const river = Math.abs(z - 0.34 * Math.sin(x * 2.6 + 0.6));
-  if (river < 0.09) return rgb('#6fb7b4');
-  if (Math.min(near(x, z, [-0.9, -0.4], [0.8, 0.5]), near(x, z, [0.2, -0.7], [-0.5, 0.7])) < 0.035) return rgb('#f3e3b8');
-  const tree = Math.sin(x * 9.1 + 1) * Math.sin(z * 8.3) + 0.5 * Math.sin(x * 17 - z * 13);
-  return tree > 0.35 ? rgb('#e8722a') : tree > -0.1 ? rgb('#c9a24a') : rgb('#4d6b34');
+  if (Math.max(Math.abs(x) - 0.95, Math.abs(z) - 0.75) > 0) return rgb('#f0e4c4');
+  for (let i = 0; i < CLEARINGS.length; i++) {
+    const d = Math.hypot(x - CLEARINGS[i][0], z - CLEARINGS[i][1]);
+    if (d < 0.165) return d > 0.13 ? rgb('#f7edd2') : d < 0.055 ? SUITS[i % 3] : rgb('#c79a62');
+  }
+  if (PATHS.some((path) => path(x, z) < 0)) return rgb('#e6cf9a');
+  const river = Math.abs(z - 0.12 + 0.3 * x - 0.09 * Math.sin(x * 5 + 0.5));
+  if (river < 0.115) return river < 0.02 ? rgb('#c4f3ee') : rgb('#38aeb8');
+  // The trees are round, in rows that are not regular.
+  const row = Math.floor((z + 2) / 0.15);
+  const u = (x + 3 + (row % 2) * 0.09) / 0.18;
+  const pick = (Math.floor(u) * 7 + row * 5) % 5;
+  const tree = Math.hypot((u % 1) - 0.5, ((z + 2) / 0.15) % 1 - 0.5);
+  return tree > 0.46 ? rgb('#1f2d1a') : pick < 1 ? rgb('#e8701c') : pick < 2 ? rgb('#b8461a') : pick < 3 ? rgb('#4a7a35') : rgb('#2f5a33');
 };
+const board = () =>
+  all(
+    // The board has four parts, with a fold between them.
+    solid(box(1, 0.045, 0.8, 0.02), (x, y, z) => (y < 0.02 ? rgb('#8a6a45') : Math.min(Math.abs(x), Math.abs(z)) < 0.008 ? rgb('#4a3a22') : forest(x, z)), { gloss: 0.2 }),
+  );
 
 export const SCENES: Record<string, Scene> = {
   car: {
@@ -278,42 +296,36 @@ export const SCENES: Record<string, Scene> = {
       ).y(-0.1 + sway(t, 0.38)).at(0, 0.02);
     },
   },
+  // A modern board game: a map of a forest, seen from above, and a wooden piece on four of its clearings.
   meeples: {
-    tile: '#4d6b34', frames: 16, hold: 2, tilt: 0.34,
+    tile: '#4d6b34', frames: 16, hold: 2, tilt: 0.86,
     draw: (t) => {
-      const jump = (i: number) => 0.17 * bump(t, i * 0.24 + 0.02, i * 0.24 + 0.26);
-      return all(
-        solid(box(0.98, 0.045, 0.62, 0.03), (x, y, z) => (y > 0.02 ? forest(x, z) : WOOD), MATTE).at(0, -0.76),
-        mouse.size(0.86).at(0.02, 0.24 + jump(1), -0.4),
-        bird.size(0.84).y(0.12).at(-0.56, -0.12 + jump(0), 0.02),
-        raccoon.size(0.8).y(-0.1).at(0.58, -0.14 + jump(2), 0.02),
-        cat.size(0.98).at(0, -0.22 + jump(3), 0.42),
-      ).at(0, 0.06);
+      const piece = (one: Solid, clearing: number, turn: number, size = 0.54) => {
+        const [x, z] = CLEARINGS[clearing];
+        return one.size(size).x(-0.42).at(x, 0.045 + 0.54 * size + 0.24 * bump(t, turn * 0.24 + 0.02, turn * 0.24 + 0.26), z);
+      };
+      return all(board(), piece(bird, 0, 0), piece(mouse, 7, 1), piece(raccoon, 2, 2), piece(cat, 9, 3, 0.6)).at(0, -0.1);
     },
-    wide: () =>
-      all(
-        solid(box(1.5, 0.045, 0.8, 0.03), (x, y, z) => (y > 0.02 ? forest(x, z) : WOOD), MATTE).at(0, -0.76),
-        bird.size(0.86).y(0.25).at(-0.42, 0.06, -0.3),
-        mouse.size(0.84).y(-0.1).at(0.88, 0.06, -0.3),
-        raccoon.size(0.9).y(0.2).at(-0.02, -0.24, 0.15),
-        cat.size(0.98).y(-0.05).at(0.6, -0.22, 0.4),
-      ).y(-0.5),
+    wide: () => {
+      const piece = (one: Solid, clearing: number, size: number) => one.size(size).x(-0.42).y(0.3).at(CLEARINGS[clearing][0], 0.045 + 0.54 * size, CLEARINGS[clearing][1]);
+      return all(board(), piece(bird, 0, 0.56), piece(mouse, 7, 0.56), piece(raccoon, 2, 0.56), piece(cat, 9, 0.66)).y(-0.72).at(0.2, -0.12);
+    },
   },
   // A soldier from a tabletop game. The brush gives colour to the grey plastic, from the feet to the helmet.
   miniature: {
-    tile: '#4a2c10', frames: 18, hold: 8, tilt: 0.16,
+    tile: '#6b1f2a', frames: 18, hold: 8, tilt: 0.16,
     draw: (t) => {
       const level = t ? -0.85 + 1.75 * ease(t, 0.02, 1) : 9;
-      const grey = rgb('#9aa0ab');
+      const grey = rgb('#5b6070');
       // The brush stays at the left of the face. At the end it rests on the small shoulder plate.
       const tip = t ? Math.min(level, 0.8) : 0.2;
       const side = t ? -0.16 - 0.26 * ease(tip, -0.2, 0.4) + 0.1 * Math.sin(t * TAU * 4) : -0.46;
       return all(
         warrior().y(-0.2).over((color, x, y) => (y < level + 0.05 * Math.sin(x * 9) || y < -0.84 ? color : grey)),
-        brush(rgb('#e8892c')).z(sway(t * 4, 0.1)).at(side, tip, t ? 0.42 : 0.2),
+        brush(RED).z(sway(t * 4, 0.1)).at(side, tip, t ? 0.42 : 0.2),
       ).at(0.06, 0.02);
     },
-    wide: () => all(warrior().y(-0.75).size(1.15), brush(rgb('#e8892c')).y(-0.5).at(-0.52, 0.24, 0.1)).at(0.12, -0.16),
+    wide: () => all(warrior().y(-0.75).size(1.15), brush(RED).y(-0.5).at(-0.52, 0.24, 0.1)).at(0.12, -0.16),
   },
   headset: {
     tile: '#1f4a8c', frames: 12,
