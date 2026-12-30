@@ -401,14 +401,14 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
       if (near.angle < 0.13) home = near.id;
       run();
     },
-    release(x, y) {
+    release(x, y, stay) {
       // A quarter of the way to the next face is enough, and a fast movement needs less.
       const reach = Math.min(0.22, 1 / Math.hypot(x, y));
       const goal = roll(x * reach, y * reach).multiply(rotation);
       const own = away(home, goal);
       const [other] = nearest(goal, PLACES.filter((id) => id !== home));
       // Near the empty face at the back no other face is close, and the cube goes back to the last one.
-      const target = own < 0.25 || (other.angle > 0.8 && own < other.angle + 0.05) ? home : other.id;
+      const target = stay !== undefined ? stay : own < 0.25 || (other.angle > 0.8 && own < other.angle + 0.05) ? home : other.id;
       const from = rotation.clone();
       const end = turnOf(target);
       void tween('turn', Math.min(700, 180 + (380 * from.angleTo(end)) / QUARTER_TURN), (t) => {

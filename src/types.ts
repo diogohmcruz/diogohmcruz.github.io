@@ -17,8 +17,8 @@ export interface CubeScene {
   grab(): void;
   /** Turn the cube by hand in all directions. `x` and `y` are the way from the last call, in half sides of the cube. */
   drag(x: number, y: number): void;
-  /** Let the cube go, with a speed in half sides per second. It turns to the nearest face, which is the result. */
-  release(x: number, y: number): SectionId | null;
+  /** Let the cube go, with a speed in half sides per second. It turns to the nearest face, which is the result. With `stay` it turns to that face. */
+  release(x: number, y: number, stay?: SectionId | null): SectionId | null;
   /** The cube dissolves, and a detail screen takes its place. */
   open(): Promise<void>;
   /** Go to the state after `open()` at once, for a page that starts on a detail screen. */
