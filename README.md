@@ -26,14 +26,18 @@ Other commands:
 All CV data is in `src/cv/data.ts`. The file `src/cv/schema.ts` shows the fields.
 The site and the PDF both use this data.
 
-Each job and each skill has an `icon`. It is one of these:
+- `experience` is the first memory card of the Experience screen. Each group in `records` is one more card.
+- Each group in `skills` is one memory card of the Skills screen. Use a maximum of six groups with 12 skills.
+- The page finds where a skill was used: it looks for the name of the skill in each `stack`. Use the same name in both places.
+
+Each job, record and skill has an `icon`. It is one of these:
 
 - a slug from <https://simpleicons.org>, for example `apachekafka`
 - a name from `PICTURES` in `src/cv/icons.ts`, for the small dot pictures
 
 The build stops with a message if an icon does not exist. The logos are trademarks of their owners.
 
-Your name is also written in `index.html` (page title, description and header). Change it there too.
+Your name and role are also written in `index.html` (page title, description and header). Change it there too.
 
 After you change the data, run `npm run pdf`. The `dev` server does not remake the PDF by itself.
 
@@ -41,10 +45,9 @@ The PDF only supports Western European characters. The script shows a warning if
 
 ## Publish
 
-**Do not publish while the CV data is invented.** Replace all of it with your real data first.
-Remember that the site and the PDF are public: add only contact details that everybody can see.
+The site and the PDF are public. Add only contact details that everybody can see.
 
-1. Replace the data in `src/cv/data.ts`.
+1. Read `src/cv/data.ts` one more time.
 2. Run `npm run build` and check the result with `npm run preview`.
 3. On GitHub, create a repository with the name `diogohmcruz.github.io`.
    With a free account, the repository must be public. All files and the Git history are then public too.

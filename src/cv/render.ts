@@ -11,9 +11,12 @@ const label = (text: string) => `<p class="label">${esc(text)}</p>`;
 const led = (tag: string, text: string, className = '') =>
   `<${tag} class="led${className && ` ${className}`}">${esc(text)}</${tag}>`;
 
-const panel = (id: SectionId, heading: string, help: string, body: string, className = '') =>
-  `<section class="panel${className && ` ${className}`}" id="panel-${id}" data-section="${id}" aria-labelledby="${id}-title">` +
+const panel = (id: SectionId, heading: string, help: string, body: string, attributes = 'class="panel"') =>
+  `<section ${attributes} id="panel-${id}" data-section="${id}" aria-labelledby="${id}-title">` +
   `<div class="screen"><h2 id="${id}-title" tabindex="-1">${heading}</h2><p class="help">${esc(help)}</p>${body}</div></section>`;
+
+const link = (url: string) => `<a href="${esc(url)}">${esc(url.replace(/^https?:\/\/(www\.)?/, '').split('?')[0])}</a>`;
+const list = (items: string[], className = '') => `<ul${className && ` class="${className}"`}>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
 
 /** One file on a memory card. `box` is a short value in a frame, and `more` is the text below. */
 interface File {
@@ -23,36 +26,50 @@ interface File {
   line: string;
   more: string;
 }
-const COLUMNS = 4;
-/** Two memory cards, A and B: a grid of pictures for each one, and below them the details of the selected file. */
-function cards(id: SectionId, pair: { name: string; files: File[] }[]): string {
-  const rows = Math.max(3, ...pair.map((card) => Math.ceil(card.files.length / COLUMNS)));
-  const anchor = (card: number, file: number) => `${id}-${'ab'[card]}${file + 1}`;
-  const grids = pair.map(({ name, files }, c) => {
+interface Card {
+  name: string;
+  files: File[];
+}
+const COLUMNS = 3;
+/** The memory cards of a section, A, B, C...: a grid of pictures for each one, and below them the details of the selected file. */
+function cards(id: SectionId, heading: string, help: string, all: Card[]): string {
+  const rows = Math.max(2, ...all.map((card) => Math.ceil(card.files.length / COLUMNS)));
+  const letter = (card: number) => String.fromCharCode(65 + card);
+  const anchor = (card: number, file: number) => `${id}-${letter(card).toLowerCase()}${file + 1}`;
+  const grids = all.map(({ name, files }, c) => {
     const tiles = files.map((file, i) => {
       const { svg, tile } = icon(file.icon);
       return `<li><a href="#${anchor(c, i)}" style="--tile:${tile}">${svg}<span>${esc(file.title)}</span></a></li>`;
     });
     const empty = '<li class="empty" aria-hidden="true"></li>'.repeat(rows * COLUMNS - files.length);
     return (
-      `<section class="card"><h3><b aria-hidden="true">${'AB'[c]}</b><span>${esc(name)}</span><i aria-hidden="true">${files.length}</i></h3>` +
+      `<section class="card"><h3><b aria-hidden="true">${letter(c)}</b><span>${esc(name)}</span><i aria-hidden="true">${files.length}</i></h3>` +
       `<ul class="files">${tiles.join('')}${empty}</ul></section>`
     );
   });
-  const details = pair.flatMap(({ files }, c) =>
+  const details = all.flatMap(({ files }, c) =>
     files.map((file, i) => {
       const { svg, tile } = icon(file.icon);
       return (
         `<article id="${anchor(c, i)}"><div class="picture" style="--tile:${tile}">${svg}</div>` +
-        `<h4>${esc(file.title)}</h4><p class="line"><b>${esc(file.box)}</b> ${esc(file.line)}</p>${file.more}</article>`
+        `<h4>${esc(file.title)}</h4><p class="line"><b>${esc(file.box)}</b> ${esc(file.line)}</p>` +
+        `${file.more && `<div class="more">${file.more}</div>`}</article>`
       );
     }),
   );
-  return `<div class="pair">${grids.join('')}</div><div class="info">${details.join('')}</div>`;
+  // Narrow screens show the cards in two lines.
+  const narrow = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
+  return panel(
+    id,
+    heading,
+    help,
+    `<div class="rack">${grids.join('')}</div><div class="info">${details.join('')}</div>`,
+    `class="panel cards" style="--wide:${all.length};--narrow:${narrow}"`,
+  );
 }
 
 export function renderCv(cv: CV): string {
-  const experience = cards('experience', [
+  const experience = cards('experience', 'Experience', `The work and education of ${cv.name}.`, [
     {
       name: 'Work',
       files: cv.experience.map((job) => ({
@@ -60,42 +77,53 @@ export function renderCv(cv: CV): string {
         title: job.role,
         box: job.period,
         line: job.company,
-        more: `<ul>${job.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>`,
+        more: `<p>${esc(job.summary)}</p>${list(job.highlights)}${job.stack ? `<p class="stack">${esc(job.stack.join(' · '))}</p>` : ''}`,
       })),
     },
-    {
-      name: 'Education',
-      files: cv.education.map((item) => ({
-        icon: item.kind,
+    ...cv.records.map(({ group, items }) => ({
+      name: group,
+      files: items.map((item) => ({
+        icon: item.icon,
         title: item.title,
-        box: item.period,
-        line: `${item.kind}, ${item.school}`,
-        more: `<p>${esc(item.note)}</p>`,
+        box: item.box,
+        line: item.place,
+        more: (item.note ? `<p>${esc(item.note)}</p>` : '') + (item.url ? `<p>${link(item.url)}</p>` : ''),
       })),
-    },
+    })),
   ]);
 
   const projects = cv.projects
     .map(
       (project) =>
-        `<article>${label('Project')}${led('h3', project.name)}${label('Built with')}` +
-        `<ul class="values">${project.stack.map((item) => `<li>${led('span', item, 'dim')}</li>`).join('')}</ul><p class="text">${esc(project.description)}</p>` +
-        (project.url ? `<p class="text"><a href="${esc(project.url)}">${esc(project.url.replace(/^https?:\/\//, ''))}</a></p>` : '') +
-        `</article>`,
+        `<article>${label(`Project for ${project.client}`)}${led('h3', project.name)}<p class="text">${esc(project.title)}</p>` +
+        `${label('Built with')}<ul class="values">${project.stack.map((item) => `<li>${led('span', item, 'dim')}</li>`).join('')}</ul>` +
+        `${list(project.highlights, 'text')}${project.url ? `<p class="text">${link(project.url)}</p>` : ''}</article>`,
     )
     .join('');
 
+  // A skill was used where its name is in the stack. "Java 21" in a stack is the skill "Java".
+  const places = [
+    ...cv.experience.map(({ company, stack }) => ({ name: company, stack: stack ?? [] })),
+    ...cv.projects.map(({ name, client, stack }) => ({ name: `${name} (${client})`, stack })),
+  ];
+  const used = (skill: string) =>
+    places.filter(({ stack }) => stack.some((item) => item.replace(/ \d+$/, '') === skill)).map(({ name }) => name);
   const skills = cards(
     'skills',
+    'Skills',
+    `The skills of ${cv.name}.`,
     cv.skills.map(({ group, items }) => ({
       name: group,
-      files: items.map((item) => ({
-        icon: item.icon,
-        title: item.name,
-        box: `${item.years} years`,
-        line: item.area,
-        more: `<p>${esc(item.note)}</p>`,
-      })),
+      files: items.map((item) => {
+        const where = used(item.name);
+        return {
+          icon: item.icon,
+          title: item.name,
+          box: item.area,
+          line: item.note,
+          more: where.length ? `<p>Used in: ${esc(where.join(', '))}.</p>` : '',
+        };
+      }),
     })),
   );
 
@@ -109,9 +137,9 @@ export function renderCv(cv: CV): string {
     `${cv.links.map((l) => slot(l.url, l.label, picture(l.url, l.label), l.url.replace(/^(https?:\/\/|mailto:)/, ''))).join('')}</ul>`;
 
   return [
-    panel('experience', 'Experience', `The work and education of ${cv.name}.`, experience, 'cards'),
-    panel('projects', 'Projects', `Projects by ${cv.name}.`, projects, 'pages'),
-    panel('skills', 'Skills', `The skills of ${cv.name}.`, skills, 'cards'),
+    experience,
+    panel('projects', 'Projects', `Projects by ${cv.name}.`, projects, 'class="panel pages"'),
+    skills,
     panel('about', 'About me', 'Select a link, or download the CV.', about),
   ].join('\n');
 }

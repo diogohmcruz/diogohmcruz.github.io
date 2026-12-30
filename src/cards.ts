@@ -1,5 +1,3 @@
-const COLUMNS = 4;
-
 export interface Cards {
   /** Move the cursor with an arrow key. The result is false when there is no file on that side. */
   move(key: string): boolean;
@@ -7,16 +5,13 @@ export interface Cards {
   enter(from?: { x: number; y: number }): void;
 }
 
-/** The two memory cards of a panel: a cursor on the pictures, and the details of the selected file below them. */
+/** The memory cards of a panel: a cursor on the pictures, and the details of the selected file below them. */
 export function createCards(panel: HTMLElement, onMove: () => void): Cards {
   const cards = [...panel.querySelectorAll<HTMLElement>('.card')];
-  // The place of each file: the columns go on from the first card to the second one.
-  const files = cards.flatMap((card, c) =>
-    [...card.querySelectorAll<HTMLAnchorElement>('.files a')].map((link, i) => ({
+  const files = cards.flatMap((card) =>
+    [...card.querySelectorAll<HTMLAnchorElement>('.files a')].map((link) => ({
       link,
       card,
-      column: c * COLUMNS + (i % COLUMNS),
-      row: Math.floor(i / COLUMNS),
       details: panel.querySelector<HTMLElement>(link.hash)!,
     })),
   );
@@ -64,13 +59,19 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
     move(key) {
       const across = key === 'ArrowLeft' || key === 'ArrowRight';
       const step = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
-      const { row, column } = current;
-      // The nearest file in the same row, or in the next row of the same card.
-      const next = files
-        .filter((f) => (across ? f.row === row && (f.column - column) * step > 0 : f.card === current.card && f.row === row + step))
-        .sort((a, b) => Math.abs(a.column - column) - Math.abs(b.column - column))[0];
+      // The places come from the screen, because narrow screens show the cards in two lines.
+      const spots = files.map((file) => {
+        const box = file.link.parentElement!.getBoundingClientRect();
+        return { file, x: Math.round(box.left), y: Math.round(box.top), side: Math.round(file.card.getBoundingClientRect().left) };
+      });
+      const from = spots.find((spot) => spot.file === current)!;
+      // The nearest file in the same row, or in the next row of the cards at the same side.
+      const next = spots
+        .filter((spot) => (across ? spot.y === from.y && (spot.x - from.x) * step > 0 : spot.side === from.side && (spot.y - from.y) * step > 0))
+        .sort((a, b) => Math.abs(a.y - from.y) - Math.abs(b.y - from.y) || Math.abs(a.x - from.x) - Math.abs(b.x - from.x))[0];
       if (!next) return false;
-      next.link.focus({ preventScroll: true });
+      next.file.link.focus({ preventScroll: true });
+      next.file.link.scrollIntoView({ block: 'nearest' });
       return true;
     },
     enter(from) {

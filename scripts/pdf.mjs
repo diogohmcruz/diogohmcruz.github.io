@@ -9,6 +9,8 @@ import { cv } from '../src/cv/data.ts';
 
 const output = fileURLToPath(new URL('../public/cv.pdf', import.meta.url));
 
+const SIZE = 9.5;
+const TITLE_SIZE = 10;
 const FONT = 'Helvetica';
 const BOLD = 'Helvetica-Bold';
 const TEXT = '#1a1a1a';
@@ -17,7 +19,7 @@ const LINK = '#0b57d0';
 
 const doc = new PDFDocument({
   size: 'A4',
-  margins: { top: 50, bottom: 50, left: 55, right: 55 },
+  margins: { top: 40, bottom: 36, left: 55, right: 55 },
   info: { Title: `${cv.name} - CV`, Author: cv.name, Subject: cv.title },
   displayTitle: true,
   lang: 'en',
@@ -27,11 +29,11 @@ const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
 await mkdir(new URL('../public/', import.meta.url), { recursive: true });
 const stream = doc.pipe(createWriteStream(output));
 
-function style(font = FONT, size = 10, color = TEXT) {
+function style(font = FONT, size = SIZE, color = TEXT) {
   return doc.font(font).fontSize(size).fillColor(color);
 }
 
-function heightOf(text, font = FONT, size = 10, options = {}) {
+function heightOf(text, font = FONT, size = SIZE, options = {}) {
   style(font, size);
   return doc.heightOfString(text, { width, lineGap: 1.5, ...options });
 }
@@ -69,7 +71,7 @@ function section(title, entries, measure, draw) {
   for (const entry of entries) {
     ensureSpace(measure(entry));
     draw(entry);
-    doc.y += 5;
+    doc.y += 4;
   }
 }
 
@@ -77,12 +79,14 @@ const readableUrl = (url) => url.replace(/^(https?:\/\/(www\.)?|mailto:|tel:)/, 
 
 // Header
 write(cv.name, { font: BOLD, size: 22 });
-write(cv.title, { size: 12, color: MUTED });
-write(cv.location, { color: MUTED });
-for (const { label, url } of cv.links) {
-  style().text(`${label}: `, doc.page.margins.left, doc.y, { continued: true, lineGap: 1.5 });
-  style(FONT, 10, LINK).text(readableUrl(url), { link: url, underline: true });
-}
+write(`${cv.title}, ${cv.location}`, { size: 12, color: MUTED });
+doc.x = doc.page.margins.left;
+cv.links.forEach(({ label, url }, i) => {
+  const last = i === cv.links.length - 1;
+  style().text(`${label}: `, { continued: true, link: null, underline: false });
+  style(FONT, SIZE, LINK).text(readableUrl(url), { continued: !last, link: url, underline: true });
+  if (!last) style().text('     ', { continued: true, link: null, underline: false });
+});
 
 section(
   'Summary',
@@ -95,24 +99,31 @@ const BULLET_INDENT = 12;
 
 /** Bullet with a hanging indent: wrapped lines align with the first line of text. */
 function bullet(text) {
-  ensureSpace(heightOf(text, FONT, 10, { width: width - BULLET_INDENT }));
+  ensureSpace(heightOf(text, FONT, SIZE, { width: width - BULLET_INDENT }));
   const x = doc.page.margins.left;
   const y = doc.y;
   style().text('\u2022', x, y, { lineBreak: false });
   doc.text(text, x + BULLET_INDENT, y, { width: width - BULLET_INDENT, lineGap: 1.5 });
 }
 
+const stackLine = (stack) => `Technologies: ${stack.join(', ')}`;
+const bulletsHeight = (items) => items.reduce((total, item) => total + heightOf(item, FONT, SIZE, { width: width - BULLET_INDENT }), 0);
+
 section(
   'Experience',
   cv.experience,
   (job) =>
-    heightOf(`${job.role} - ${job.company}`, BOLD, 10.5) +
+    heightOf(`${job.role} - ${job.company}`, BOLD, TITLE_SIZE) +
     heightOf(job.period) +
-    job.highlights.reduce((total, item) => total + heightOf(item, FONT, 10, { width: width - BULLET_INDENT }), 0),
+    heightOf(job.summary) +
+    (job.stack ? heightOf(stackLine(job.stack)) : 0) +
+    bulletsHeight(job.highlights),
   (job) => {
-    write(`${job.role} - ${job.company}`, { font: BOLD, size: 10.5 });
+    write(`${job.role} - ${job.company}`, { font: BOLD, size: TITLE_SIZE });
     write(job.period, { color: MUTED });
+    write(job.summary);
     job.highlights.forEach(bullet);
+    if (job.stack) write(stackLine(job.stack), { color: MUTED });
   },
 );
 
@@ -120,14 +131,14 @@ section(
   'Projects',
   cv.projects,
   (project) =>
-    heightOf(project.name, BOLD, 10.5) +
-    heightOf(project.description) +
-    heightOf(`Stack: ${project.stack.join(', ')}`) +
+    heightOf(`${project.title} - ${project.client}`, BOLD, TITLE_SIZE) +
+    bulletsHeight(project.highlights) +
+    heightOf(stackLine(project.stack)) +
     (project.url ? heightOf(readableUrl(project.url)) : 0),
   (project) => {
-    write(project.name, { font: BOLD, size: 10.5 });
-    write(project.description);
-    write(`Stack: ${project.stack.join(', ')}`, { color: MUTED });
+    write(`${project.title} - ${project.client}`, { font: BOLD, size: TITLE_SIZE });
+    project.highlights.forEach(bullet);
+    write(stackLine(project.stack), { color: MUTED });
     if (project.url) write(readableUrl(project.url), { color: LINK, link: project.url, underline: true });
   },
 );
@@ -143,15 +154,21 @@ section(
   (skill) => write(skillLine(skill)),
 );
 
-section(
-  'Education and certificates',
-  cv.education,
-  (item) => heightOf(item.title, BOLD, 10.5) + heightOf(`${item.school}, ${item.period}`),
-  (item) => {
-    write(item.title, { font: BOLD, size: 10.5 });
-    write(`${item.school}, ${item.period}`, { color: MUTED });
-  },
-);
+// An entry with a note has a title and a line of facts. A short entry has one line.
+const facts = ({ box, place, note }) => (note ? `${place}, ${box}. ${note}` : `: ${place} (${box})`);
+for (const { group, items } of cv.records) {
+  section(
+    group,
+    items,
+    (item) => heightOf(item.title, BOLD, SIZE) + (item.note ? heightOf(facts(item)) : 0),
+    (item) => {
+      const title = item.url ? { color: LINK, link: item.url, underline: true } : {};
+      write(item.title, { font: BOLD, ...title, continued: !item.note });
+      if (item.note) write(facts(item), { color: MUTED });
+      else style().text(facts(item), { link: null, underline: false });
+    },
+  );
+}
 
 // The built-in PDF fonts only have the Western European (WinAnsi) characters.
 const unsupported = JSON.stringify(cv).match(/[^\x00-\x7F\xA0-\xFF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u2013\u2014\u2018-\u201A\u201C-\u201E\u2020-\u2022\u2026\u2030\u2039\u203A\u20AC\u2122]/gu);

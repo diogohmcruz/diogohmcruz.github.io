@@ -1,7 +1,7 @@
 export type SectionId = 'experience' | 'projects' | 'skills' | 'about';
 
-/** What a cube face shows: lines with a small label and a value, or two memory cards with their names. */
-export type Face = { rows: [label: string, value: string][] } | { cards: [a: string, b: string] };
+/** What a cube face shows: lines with a small label and a value, or memory cards with their names. */
+export type Face = { rows: [label: string, value: string][] } | { cards: string[] };
 export type Faces = Record<SectionId, Face>;
 
 /** name: the mark is complete. glass: the mark becomes the menu. */

@@ -36,12 +36,12 @@ export const labelTexture = (text: string) =>
     write(g, text, 512, 132, 158, 1000);
   });
 
-/** A section face: the title, and strips with a label and a value, or two memory cards. */
+/** A section face: the title, and strips with a label and a value, or memory cards. */
 export const faceTexture = (title: string, face: Face) =>
   texture(1024, 1024, (g) => {
     g.textAlign = 'center';
     write(g, title, 512, 130, 118, 960);
-    if ('cards' in face) return face.cards.forEach((name, i) => card(g, 'AB'[i], name, i ? 540 : 60));
+    if ('cards' in face) return rack(g, face.cards);
     face.rows.forEach(([label, value], i) => {
       const y = 450 + i * 240;
       const strip = g.createLinearGradient(0, 0, 1024, 0);
@@ -57,19 +57,27 @@ export const faceTexture = (title: string, face: Face) =>
     });
   });
 
-/** A memory card seen through the glass, with its letter and its name below. */
-function card(g: CanvasRenderingContext2D, letter: string, name: string, x: number) {
-  const [y, width, height] = [250, 424, 440];
-  const body = g.createLinearGradient(x, y, x + width, y + height);
-  body.addColorStop(0, 'rgba(215, 215, 235, .38)');
-  body.addColorStop(1, 'rgba(190, 185, 215, .20)');
-  g.fillStyle = body;
-  g.fillRect(x, y, width, height);
-  g.fillStyle = 'rgba(10, 12, 40, .28)';
-  g.fillRect(x + 18, y + 18, width - 36, 44);
-  g.strokeStyle = 'rgba(235, 235, 250, .55)';
-  g.lineWidth = 5;
-  g.strokeRect(x, y, width, height);
-  write(g, letter, x + width / 2, y + height + 88, 130, width);
-  write(g, name, x + width / 2, y + height + 190, 58, width);
+/** Memory cards seen through the glass, each with its letter and its name. More than two cards go in two lines. */
+function rack(g: CanvasRenderingContext2D, names: string[]) {
+  const lines = names.length > 2 ? 2 : 1;
+  const columns = Math.ceil(names.length / lines);
+  const gap = 150 / columns;
+  const width = (904 - gap * (columns - 1)) / columns;
+  const height = lines === 1 ? 560 : 270;
+  names.forEach((name, i) => {
+    const x = 60 + (i % columns) * (width + gap);
+    const y = 235 + Math.floor(i / columns) * (height + 112);
+    const body = g.createLinearGradient(x, y, x + width, y + height);
+    body.addColorStop(0, 'rgba(215, 215, 235, .38)');
+    body.addColorStop(1, 'rgba(190, 185, 215, .20)');
+    g.fillStyle = body;
+    g.fillRect(x, y, width, height);
+    g.fillStyle = 'rgba(10, 12, 40, .28)';
+    g.fillRect(x + 14, y + 14, width - 28, 32);
+    g.strokeStyle = 'rgba(235, 235, 250, .55)';
+    g.lineWidth = 5;
+    g.strokeRect(x, y, width, height);
+    write(g, String.fromCharCode(65 + i), x + width / 2, y + height / 2 + 28, 140, width);
+    write(g, name, x + width / 2, y + height + 50, 56, width + gap * 0.6);
+  });
 }
