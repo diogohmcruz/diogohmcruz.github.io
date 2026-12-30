@@ -23,16 +23,21 @@ import { COMPLETE, FALL, LEAP, ROLL, SLAM } from '../boot/times';
  * It starts at the right corner of the top face and folds over the front corner. The "D" uses the top and the left
  * face, the "C" uses the top and the right face, and they meet at the front edge. The small cube that draws the line
  * then falls into it and grows until it fills the space inside, so the line and the small cube make the large cube.
+ * At this moment each letter also gets its bar below the top face: it grows from the tiles at its ends.
  */
 const CELL = 2 / 3; // the cube has a half side of 1
 const INNER = 1 - CELL;
 const CURVE = 0.72; // radius of the letters at the front edge, on the outside
-const BEND = 0.44; // the same on the inside
+const BEND = 0.26; // the same on the inside, at the top
+const NOOK = 0.1; // and at the bottom
+const BAR = 0.45; // height of the bar at the top of the letters
+const FRONT = 0.46; // width of the letters at the front edge
+const SLIT = (1 - FRONT - INNER) / 2; // where the two halves of the bar of the "D" meet
 const DEPTH = 0.15; // thickness of the finished line
 const TILE = 0.015; // thickness of the line while the small cube draws it
 const SMALL = 1.2; // side of the small cube when it falls into the line
 const CORE = 2 - DEPTH - 0.04; // side at the end, when it fills the space inside the line
-const ARC = 8; // number of straight parts in a curve
+const ARC = 14; // number of straight parts in a curve
 
 interface Face {
   out: Vector3;
@@ -87,19 +92,27 @@ const bend = ([x, y]: Point, from: Point, to: Point, r: number): Point[] =>
     return [x + r * (from[0] * f + to[0] * t), y + r * (from[1] * f + to[1] * t)];
   });
 
-/** The outline of the line on each face. Without curves it is a row of square tiles, with the same number of points. */
-const outlines = (curve: number, inner: number): Point[][] => {
+/**
+ * The outline of the line on each face: the finished letters, or a row of square tiles with the same number of points.
+ * The "D" is closed: its outline goes in and out through a slit in the bar, so the two halves of the bar meet there.
+ */
+const outlines = (finished: boolean): Point[][] => {
   const a = INNER;
   const [left, right, up, down]: Point[] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const [curve, high, low] = finished ? [CURVE, BEND, NOOK] : [0, 0, 0];
+  const side = finished ? 1 - FRONT : a; // the inside of the letters, from the front edge
+  const bar = finished ? BAR - 1 : -1;
+  const [slit, slot] = finished ? [SLIT, SLIT] : [-a, a];
+  const end = finished ? 1 : -a;
   return [
     [[-1, 1], [-1, a], [a, a], [a, -1], [1, -1], ...bend([1, 1], up, left, curve)],
     [
-      [-1, 1], [-1, -1], [-a, -1], [-a, a], ...bend([a, a], left, up, inner), ...bend([a, -1], down, left, inner),
-      ...bend([1, -1], left, down, curve), ...bend([1, 1], up, left, curve),
+      [-1, 1], [-1, -1], [slit, -1], [slit, bar], [-a, bar], [-a, a], ...bend([side, a], left, up, low),
+      ...bend([side, bar], down, left, high), [slot, bar], [slot, -1], ...bend([1, -1], left, down, curve), ...bend([1, 1], up, left, curve),
     ],
     [
-      [1, 1], ...bend([-1, 1], right, up, curve), ...bend([-1, -1], down, right, curve),
-      ...bend([-a, -1], right, down, inner), ...bend([-a, a], up, right, inner), [1, a],
+      [1, 1], ...bend([-1, 1], right, up, curve), ...bend([-1, -1], down, right, curve), [end, -1], [end, bar],
+      ...bend([-side, bar], right, down, high), ...bend([-side, a], up, right, low), [1, a],
     ],
   ];
 };
@@ -118,8 +131,8 @@ function ribbon(): BufferGeometry {
     side.push(id);
   };
 
-  const round = outlines(CURVE, BEND);
-  outlines(0, 0).forEach((flat, id) => {
+  const round = outlines(true);
+  outlines(false).forEach((flat, id) => {
     const { out, right, down } = FACES[id];
     const place = ([u, v]: Point, height: number) =>
       new Vector3().addScaledVector(out, height).addScaledVector(right, u).addScaledVector(down, v);
@@ -130,6 +143,7 @@ function ribbon(): BufferGeometry {
     flat.forEach((_, i) => {
       const next = (i + 1) % flat.length;
       if (Math.abs(flat[i][0] * flat[i][1]) === 1 && `${flat[i]}` === `${flat[next]}`) return; // the ball closes this side
+      if (round[id][i][0] === SLIT && round[id][next][0] === SLIT) return; // it is inside the bar
       for (const [k, deep] of [[i, false], [next, false], [next, true], [i, false], [next, true], [i, true]] as const)
         point(k, deep);
     });
