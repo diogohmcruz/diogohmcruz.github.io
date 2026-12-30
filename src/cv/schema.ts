@@ -4,7 +4,7 @@ export interface CV {
   summary: string;
   location: string;
   links: { label: string; url: string }[];
-  /** The first memory card of the Experience screen. `icon` is a name from src/cv/pictures.ts, or a slug from https://simpleicons.org. */
+  /** The first memory card of the Experience screen. `icon` is a name from scripts/icons/scenes.ts, or a slug from https://simpleicons.org. */
   experience: { role: string; company: string; period: string; icon: string; summary: string; highlights: string[] }[];
   /**
    * The second memory card of the Experience screen: the projects at work. `name` is a short name for the skills.
@@ -21,6 +21,8 @@ export interface CV {
 export interface Entry {
   icon: string;
   title: string;
+  /** A shorter title for the banner. */
+  short?: string;
   /** A short value in a frame: a year, or a level. */
   box: string;
   place: string;
@@ -30,6 +32,8 @@ export interface Entry {
 /** The page finds where a skill was used: it looks for `name` in the `stack` of each project and repository. */
 export interface Skill {
   name: string;
+  /** A shorter name for the banner. */
+  short?: string;
   icon: string;
   area: string;
   note: string;

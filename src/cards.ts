@@ -1,6 +1,8 @@
 export interface Cards {
   /** Move the cursor with an arrow key. The result is false when there is no file on that side. */
   move(key: string): boolean;
+  /** Get the pictures before the panel opens. */
+  load(): void;
   /** The files fly in from a place on the screen. */
   enter(from?: { x: number; y: number }): void;
 }
@@ -84,6 +86,20 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
       next.file.link.focus({ preventScroll: true });
       next.file.link.scrollIntoView({ block: 'nearest' });
       return true;
+    },
+    load() {
+      // One after the other: first the cubes, then the banners. Other files have priority.
+      const names = [...new Set([...panel.querySelectorAll<HTMLElement>('.art, .poster')].map((one) => one.dataset.icon!))];
+      names.sort((a, b) => Number(a.endsWith('-wide')) - Number(b.endsWith('-wide')));
+      const next = () => {
+        const name = names.shift();
+        if (!name) return;
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.onload = image.onerror = next;
+        image.src = `icons/${name}.png`;
+      };
+      for (let i = 0; i < 6; i++) next();
     },
     enter(from) {
       if (!from) return;

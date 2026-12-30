@@ -62,6 +62,7 @@ export const cv: CV = {
         {
           icon: 'degree',
           title: 'Master in Informatics and Computing Engineering',
+          short: 'Master degree',
           box: '2015 - 2019',
           place: 'FEUP, Faculty of Engineering of the University of Porto',
           note: 'EQF level 7, with 300 ECTS credits.',
@@ -69,6 +70,7 @@ export const cv: CV = {
         {
           icon: 'thesis',
           title: 'Deep Reinforcement Learning in Strategic Multi-Agent Games: the case of No-Press Diplomacy',
+          short: 'Deep RL',
           box: '2019',
           place: "Master's thesis",
           note: 'With Henrique Lopes Cardoso.',
@@ -77,6 +79,7 @@ export const cv: CV = {
         {
           icon: 'paper',
           title: 'Reinforcement Learning in Multi-Agent Games: OpenAI Gym Diplomacy Environment',
+          short: 'Diplomacy Gym',
           box: '2019',
           place: 'Paper, 19th EPIA Conference on Artificial Intelligence, Springer',
           note: 'With José Aleixo Cruz and Henrique Lopes Cardoso.',
@@ -87,9 +90,9 @@ export const cv: CV = {
     {
       group: 'Certificates',
       items: [
-        { icon: 'medal-code', title: 'Professional Scrum Developer (PSD I)', box: 'Nov 2024', place: 'Scrum.org', url: 'https://www.scrum.org/certificates/1160486' },
-        { icon: 'medal-2', title: 'Professional Scrum Master II (PSM II)', box: 'Feb 2024', place: 'Scrum.org', url: 'https://www.scrum.org/certificates/1068792' },
-        { icon: 'medal-1', title: 'Professional Scrum Master I (PSM I)', box: 'Feb 2024', place: 'Scrum.org', url: 'https://www.scrum.org/certificates/1068502' },
+        { icon: 'medal-code', title: 'Professional Scrum Developer (PSD I)', short: 'PSD I', box: 'Nov 2024', place: 'Scrum.org', url: 'https://www.scrum.org/certificates/1160486' },
+        { icon: 'medal-2', title: 'Professional Scrum Master II (PSM II)', short: 'PSM II', box: 'Feb 2024', place: 'Scrum.org', url: 'https://www.scrum.org/certificates/1068792' },
+        { icon: 'medal-1', title: 'Professional Scrum Master I (PSM I)', short: 'PSM I', box: 'Feb 2024', place: 'Scrum.org', url: 'https://www.scrum.org/certificates/1068502' },
       ],
     },
     {
@@ -377,15 +380,15 @@ export const cv: CV = {
       group: 'Practice',
       items: [
         { name: 'Microservices', icon: 'services', area: 'Concepts', note: 'Small services that a team can deploy alone.' },
-        { name: 'Event-driven architecture', icon: 'bolt', area: 'Concepts', note: 'Services that react to events.' },
+        { name: 'Event-driven architecture', short: 'Event driven', icon: 'bolt', area: 'Concepts', note: 'Services that react to events.' },
         { name: 'CQRS', icon: 'exchange', area: 'Concepts', note: 'Separate models to write and to read (Command and Query Responsibility Segregation).' },
-        { name: 'Domain-Driven Design', icon: 'shop', area: 'Concepts', note: 'Software that uses the language of the business.' },
+        { name: 'Domain-Driven Design', short: 'DDD', icon: 'shop', area: 'Concepts', note: 'Software that uses the language of the business.' },
         { name: 'SOLID', icon: 'bricks', area: 'Concepts', note: 'Five principles for code that is easy to change.' },
-        { name: 'Object-oriented programming', icon: 'cube', area: 'Concepts', note: 'Code as objects with clear responsibilities.' },
+        { name: 'Object-oriented programming', short: 'OOP', icon: 'cube', area: 'Concepts', note: 'Code as objects with clear responsibilities.' },
         { name: 'KISS', icon: 'lips', area: 'Concepts', note: 'Keep it simple.' },
         { name: 'UML', icon: 'uml', area: 'Concepts', note: 'Diagrams of the architecture.' },
-        { name: 'Test-driven development', icon: 'red-green', area: 'Testing', note: 'The test comes first (TDD).' },
-        { name: 'Behavior-driven development', icon: 'agreed', area: 'Testing', note: 'Examples that business and engineers agree on (BDD).' },
+        { name: 'Test-driven development', short: 'TDD', icon: 'red-green', area: 'Testing', note: 'The test comes first (TDD).' },
+        { name: 'Behavior-driven development', short: 'BDD', icon: 'agreed', area: 'Testing', note: 'Examples that business and engineers agree on (BDD).' },
         { name: 'Agile', icon: 'loop', area: 'Concepts', note: 'Short cycles with frequent feedback.' },
         { name: 'Scrum', icon: 'team', area: 'Concepts', note: 'Three certificates from Scrum.org.' },
       ],

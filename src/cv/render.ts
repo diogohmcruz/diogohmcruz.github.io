@@ -1,5 +1,5 @@
 // vite.config.ts runs this file in Node, at build time.
-import { icon } from './icons.ts';
+import { banner, icon } from './icons.ts';
 import type { CV } from './schema';
 import type { SectionId } from '../types';
 
@@ -22,6 +22,8 @@ const stack = (items: string[]) => `<p class="stack">${esc(items.join(' · '))}<
 /** One file on a memory card. `box` is a short value in a frame, and `more` is the text below. */
 interface File {
   icon: string;
+  /** A short name for the banner. */
+  short: string;
   title: string;
   box: string;
   line: string;
@@ -40,8 +42,7 @@ function cards(id: SectionId, heading: string, help: string, all: Card[]): strin
   const narrow = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
   const grids = all.map(({ name, files }, c) => {
     const tiles = files.map((file, i) => {
-      const { art, tile } = icon(file.icon);
-      return `<li><a class="cube" href="#${anchor(c, i)}" style="--tile:${tile};--late:${(i * 5 + c * 3) % 8}"><b class="front">${art}</b><span>${esc(file.title)}</span></a></li>`;
+      return `<li><a class="cube" href="#${anchor(c, i)}" style="--late:${(i * 5 + c * 3) % 8}"><b class="front">${icon(file.icon)}</b><span>${esc(file.title)}</span></a></li>`;
     });
     const empty = '<li class="empty" aria-hidden="true"><b class="cube"><b class="front"></b></b></li>'.repeat(rows * COLUMNS - files.length);
     return (
@@ -51,9 +52,8 @@ function cards(id: SectionId, heading: string, help: string, all: Card[]): strin
   });
   const details = all.flatMap(({ files }, c) =>
     files.map((file, i) => {
-      const { art, tile } = icon(file.icon);
       return (
-        `<article id="${anchor(c, i)}"><div class="picture" style="--tile:${tile}">${art}</div>` +
+        `<article id="${anchor(c, i)}">${banner(file.icon, file.short)}` +
         `<h4>${esc(file.title)}</h4><p class="line"><b>${esc(file.box)}</b> ${esc(file.line)}</p>` +
         `${file.more && `<div class="more">${file.more}</div>`}</article>`
       );
@@ -80,6 +80,7 @@ export function renderCv(cv: CV): string {
       name: 'Work',
       files: cv.experience.map((job) => ({
         icon: job.icon,
+        short: job.company,
         title: job.role,
         box: job.period,
         line: job.company,
@@ -90,6 +91,7 @@ export function renderCv(cv: CV): string {
       name: 'Key projects',
       files: cv.keyProjects.map((project) => ({
         icon: project.icon,
+        short: project.name,
         title: project.title,
         box: project.company,
         line: project.context,
@@ -100,6 +102,7 @@ export function renderCv(cv: CV): string {
       name: group,
       files: items.map((item) => ({
         icon: item.icon,
+        short: item.short ?? item.title,
         title: item.title,
         box: item.box,
         line: item.place,
@@ -132,6 +135,7 @@ export function renderCv(cv: CV): string {
         const where = used(item.name);
         return {
           icon: item.icon,
+          short: item.short ?? item.name,
           title: item.name,
           box: item.area,
           line: item.note,

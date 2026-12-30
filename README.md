@@ -18,7 +18,8 @@ Other commands:
 | Command           | What it does                              |
 | ----------------- | ----------------------------------------- |
 | `npm run pdf`     | Makes `public/cv.pdf`                     |
-| `npm run build`   | Makes the PDF and builds the site in `dist/` |
+| `npm run icons`   | Makes the new or changed pictures in `public/icons/` |
+| `npm run build`   | Makes the PDF and the pictures, and builds the site in `dist/` |
 | `npm run preview` | Shows the built site                      |
 
 ## Edit the CV
@@ -34,9 +35,11 @@ The site and the PDF both use this data.
 Each job, record and skill has an `icon`. It is one of these:
 
 - a slug from <https://simpleicons.org>, for example `apachekafka`
-- a name from `PICTURES` in `src/cv/pictures.ts`, for the small dot pictures. `MOTION` in the same file makes the frames
+- a name from `SCENES` in `scripts/icons/scenes.ts`, for the small 3D scenes
 
-The build stops with a message if an icon does not exist. The logos are trademarks of their owners.
+`npm run icons` draws each icon as a small 3D film, and as a still picture for the banner in the details. It has its own renderer, with no other tools. The files are in git, and the script draws only the new or changed ones. A record or skill can have a `short` name for its banner.
+
+The script stops with a message if an icon does not exist. The logos are trademarks of their owners.
 
 Your name and role are also written in `index.html` (page title, description and header). Change it there too.
 

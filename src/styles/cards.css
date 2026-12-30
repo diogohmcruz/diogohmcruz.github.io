@@ -1,6 +1,6 @@
 /* The memory cards of "Experience" and "Skills". Without JavaScript the same content is a normal list. */
 .panel.cards { --lit: #6f8bff; --tag: #9fb4ff; --across: var(--wide); --tall: 8.6vh; } /* render.ts sets --wide and --narrow: the cards in one line */
-html:not(.js) .picture, html:not(.js) .files .empty, html:not(.js) .files .front { display: none; }
+html:not(.js) .poster, html:not(.js) .files .empty, html:not(.js) .files .front { display: none; }
 html:not(.js) .files a { color: var(--tag); }
 /* Only the active card has the grid, not the full screen. */
 html.js .panel.cards::before { content: none; }
@@ -47,64 +47,48 @@ html.js .files {
 html.js .files li { position: relative; height: var(--tile-size); transform-style: preserve-3d; }
 html.js .files li:has([aria-current]) { z-index: 1; }
 html.js .cube {
-  --edge: calc(var(--tile-size) * .78); --glass: 58, 84, 255; --rim: 150, 170, 255;
+  --edge: calc(var(--tile-size) * .78); --glass: 28, 62, 255; --rim: 140, 168, 255; --thick: .46;
   display: block; position: absolute; inset: calc(var(--tile-size) * .11); outline: none; -webkit-tap-highlight-color: transparent;
   transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(calc(var(--s) * -6deg)); transition: transform .16s;
 }
 html.js .cube::before, html.js .cube::after, html.js .front { content: ""; position: absolute; inset: 0; }
-html.js .cube::before { /* the side */
-  transform: rotateY(calc(var(--s) * 90deg)) translateZ(calc(var(--edge) / 2));
-  background: linear-gradient(rgba(var(--rim), .75), rgba(var(--glass), .5) 40%, rgba(var(--glass), .32)), #070b34;
-  box-shadow: inset 0 0 0 1px rgba(var(--rim), .55);
+/* All faces are clear blue glass: the eye sees the grid and the far edges through them. Each face has a second, thin line inside: thick glass. */
+html.js .cube::before, html.js .cube::after, html.js .front, html.js .front::before {
+  background: radial-gradient(circle at 42% 45%, rgba(var(--glass), calc(var(--thick) * .35)), rgba(var(--glass), var(--thick)) 75%);
+  box-shadow: inset 0 0 0 1px rgba(var(--rim), .8), inset 0 0 0 calc(var(--tile-size) * .045) rgba(var(--glass), .22), inset 0 0 calc(var(--tile-size) * .16) rgba(var(--rim), .3);
 }
-html.js .cube::after { /* the top */
-  transform: rotateX(90deg) translateZ(calc(var(--edge) / 2));
-  background: linear-gradient(rgba(var(--rim), .55), rgba(var(--rim), .95)), #0b1250;
-  box-shadow: inset 0 0 0 1px rgba(var(--rim), .8);
+html.js .cube::before { transform: rotateY(calc(var(--s) * 90deg)) translateZ(calc(var(--edge) / 2)); } /* the side */
+html.js .cube::after { transform: rotateX(90deg) translateZ(calc(var(--edge) / 2)); --thick: .62; } /* the top */
+html.js .front { display: grid; place-items: center; transform-style: preserve-3d; transform: translateZ(calc(var(--edge) / 2)); }
+html.js .front::before { content: ""; position: absolute; inset: 0; transform: translateZ(calc(var(--edge) * -1)); } /* the back */
+html.js .front::after { /* light on the front glass */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(128deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 30%, transparent 31% 62%, rgba(255, 255, 255, .1) 63% 72%, transparent 73%);
 }
-html.js .front {
-  display: grid; place-items: center; transform: translateZ(calc(var(--edge) / 2));
-  background: linear-gradient(150deg, rgba(var(--rim), .8), rgba(var(--glass), .62) 35%, rgba(var(--glass), .4)), #070b34;
-  box-shadow: inset 0 0 0 1px rgba(var(--rim), .75), 0 0 calc(var(--tile-size) * .2) rgba(40, 60, 230, .55);
-}
-html.js .empty .cube { --glass: 14, 40, 150; --rim: 32, 66, 190; transform: scale3d(.72, .72, .72) rotateX(-9deg) rotateY(calc(var(--s) * -6deg)); opacity: .62; }
+html.js .empty .cube { --glass: 8, 40, 150; --rim: 24, 66, 180; --thick: .42; transform: scale3d(.72, .72, .72) rotateX(-9deg) rotateY(calc(var(--s) * -6deg)); }
+html.js .empty .front::after { opacity: .3; }
 html.js .files a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The cursor: a larger cube of light glass, which turns a little. */
 html.js .cube[aria-current] {
-  --glass: 120, 205, 255; --rim: 226, 250, 255;
+  --glass: 120, 205, 255; --rim: 232, 251, 255; --thick: .46;
   transform: scale3d(1.3, 1.3, 1.3) rotateX(-7deg) rotateY(calc(var(--s) * 3deg)); animation: look 2.6s ease-in-out infinite;
 }
-html.js .cube[aria-current] .front { box-shadow: inset 0 0 0 1px #fff, 0 0 calc(var(--tile-size) * .5) #4aa8ff; }
+html.js .cube[aria-current] .front { box-shadow: inset 0 0 0 1px #fff, inset 0 0 calc(var(--tile-size) * .14) rgba(255, 255, 255, .6), 0 0 calc(var(--tile-size) * .5) rgba(74, 168, 255, .8); }
 @keyframes look { 50% { transform: scale3d(1.3, 1.3, 1.3) rotateX(-15deg) rotateY(calc(var(--s) * -18deg)); } }
 html.js .arriving .files a { animation: arrive .72s cubic-bezier(.16, .8, .3, 1) var(--wait) both; }
 @keyframes arrive { from { opacity: 0; transform: translate(var(--from)) rotateZ(260deg) scale3d(.25, .25, .25); } 25% { opacity: 1; } }
 
-/* The pictures move as short GIFs, with 8 frames for each second. The small ones have real frames. */
-html.js .art { display: grid; place-items: center; overflow: hidden; width: 84%; aspect-ratio: 1; background-color: var(--tile); }
-html.js .front .art { box-shadow: 0 0 0 1px rgba(0, 0, 30, .35); }
-html.js .art.dots {
-  background-size: calc(var(--frames) * 100%) 100%; background-repeat: no-repeat; image-rendering: pixelated;
-  animation: frames calc(var(--frames) * .125s) steps(var(--frames)) calc(var(--late, 0) * -.31s) infinite;
+/* The pictures are small 3D films with 10 frames for each second. scripts/icons makes them. All frames are side by side in one file. */
+html.js .art {
+  position: relative; width: 83%; aspect-ratio: 1;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .06) 45%, rgba(0, 0, 25, .5)), color-mix(in srgb, var(--tile) 74%, transparent);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .5), 0 0 0 1px rgba(0, 0, 40, .35);
+}
+html.js .art::before {
+  content: ""; position: absolute; inset: 0; background-size: calc(var(--frames) * 100%) 100%; background-repeat: no-repeat;
+  animation: frames calc(var(--frames) * .1s) steps(var(--frames)) calc(var(--late, 0) * -.27s) infinite;
 }
 @keyframes frames { to { background-position-x: calc(100% * var(--frames) / (var(--frames) - 1)); } }
-.art svg { display: block; width: 74%; height: 74%; }
-html.js .art svg { --beat: 1.6s; --hold: step-end; animation: var(--move) var(--beat) var(--hold) calc(var(--late, 0) * -.31s) infinite; }
-.spin { --move: spin; --beat: 3s; } .sway { --move: sway; } .bob { --move: bob; } .hop { --move: hop; --beat: 2s; } .flip { --move: flip; --beat: 2.4s; }
-.pulse { --move: pulse; --beat: 1.4s; } .blink { --move: blink; --beat: 2s; } .ring { --move: ring; --beat: 2s; } .drift { --move: drift; --beat: 2.2s; }
-.orbit { --move: orbit; } .fly { --move: fly; --beat: 3s; } .flicker { --move: flicker; --beat: 1s; } .rise { --move: rise; --beat: 3s; }
-@keyframes spin { 0% { rotate: 0deg; } 8.3% { rotate: 30deg; } 16.6% { rotate: 60deg; } 25% { rotate: 90deg; } 33.3% { rotate: 120deg; } 41.6% { rotate: 150deg; } 50% { rotate: 180deg; } 58.3% { rotate: 210deg; } 66.6% { rotate: 240deg; } 75% { rotate: 270deg; } 83.3% { rotate: 300deg; } 91.6% { rotate: 330deg; } }
-@keyframes sway { 0%, 50% { rotate: 0deg; } 12.5%, 37.5% { rotate: 8deg; } 25% { rotate: 13deg; } 62.5%, 87.5% { rotate: -8deg; } 75% { rotate: -13deg; } }
-@keyframes bob { 0%, 50% { translate: 0; } 12.5%, 37.5% { translate: 0 -5%; } 25% { translate: 0 -9%; } 62.5%, 87.5% { translate: 0 5%; } 75% { translate: 0 8%; } }
-@keyframes hop { 0% { translate: 0; scale: 1; } 55% { translate: 0 6%; scale: 1.12 .86; } 62% { translate: 0 -8%; scale: .94 1.08; } 68% { translate: 0 -16%; scale: 1; } 75% { translate: 0 -8%; } 81% { translate: 0 6%; scale: 1.1 .88; } 88% { translate: 0; scale: 1; } }
-@keyframes flip { 0% { scale: 1; } 60% { scale: .72 1; } 66% { scale: .3 1; } 72% { scale: .06 1; } 78% { scale: .3 1; } 84% { scale: .72 1; } 90% { scale: 1; } }
-@keyframes pulse { 0% { scale: 1; } 40% { scale: 1.08; } 50% { scale: 1.18; } 60% { scale: 1.24; } 70% { scale: 1.12; } 80% { scale: .95; } 90% { scale: 1; } }
-@keyframes blink { 0% { opacity: 1; } 50% { opacity: .45; } 58% { opacity: .15; } 66% { opacity: .45; } 74% { opacity: 1; } 82% { opacity: .3; } 90% { opacity: 1; } }
-@keyframes ring { 0% { rotate: 0deg; } 50% { rotate: 14deg; } 57% { rotate: -14deg; } 64% { rotate: 11deg; } 71% { rotate: -11deg; } 78% { rotate: 6deg; } 85% { rotate: -6deg; } 92% { rotate: 0deg; } }
-@keyframes drift { 0%, 50% { translate: 0; } 12.5%, 37.5% { translate: 7% 0; } 25% { translate: 12% 0; } 62.5%, 87.5% { translate: -7% 0; } 75% { translate: -12% 0; } }
-@keyframes orbit { 0% { translate: 0 -10%; } 12.5% { translate: 7% -7%; } 25% { translate: 10% 0; } 37.5% { translate: 7% 7%; } 50% { translate: 0 10%; } 62.5% { translate: -7% 7%; } 75% { translate: -10% 0; } 87.5% { translate: -7% -7%; } }
-@keyframes fly { 0% { translate: 0; } 64% { translate: -8% 0; } 70% { translate: 20% 0; } 75% { translate: 70% 0; } 80% { translate: -80% 0; } 85% { translate: -30% 0; } 90% { translate: 6% 0; } 95% { translate: 0; } }
-@keyframes flicker { 0% { scale: 1; opacity: 1; } 15% { scale: .97 1.07; opacity: .85; } 30% { scale: 1.04 .95; opacity: 1; } 48% { scale: .95 1.1; } 62% { scale: 1.02 1; opacity: .8; } 80% { scale: .98 1.05; opacity: 1; } }
-@keyframes rise { 0% { translate: 0; } 64% { translate: 0 8%; } 70% { translate: 0 -20%; } 75% { translate: 0 -70%; } 80% { translate: 0 80%; } 85% { translate: 0 30%; } 90% { translate: 0 -6%; } 95% { translate: 0; } }
 
 /* The band with the details. All details share one place, so the cards never move. */
 html.js .info { display: grid; width: 100%; max-width: 62rem; margin-top: 1.5rem; text-align: left; }
@@ -122,12 +106,23 @@ html.js .info article.on { visibility: visible; }
 .info h4, .info p, .info ul { margin: 0; }
 .info a { color: #8fdcff; text-underline-offset: .2em; overflow-wrap: anywhere; }
 .info .stack { color: #aeb6f5; }
-html.js .picture {
-  grid-row: 1 / 3; display: grid; place-items: center; width: 3.7rem; height: 3.7rem;
-  background: var(--tile); box-shadow: 0 0 0 1px rgba(200, 215, 255, .55);
+/* The banner: the title picture of a file, 3 times wider than high. It does not move. */
+html.js .poster {
+  grid-row: 1 / 3; position: relative; overflow: hidden; isolation: isolate; width: 11.4rem; aspect-ratio: 3;
+  background:
+    linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, .04) 48%, rgba(0, 0, 25, .12) 50%, rgba(0, 0, 25, .5)),
+    repeating-conic-gradient(from 4deg at 21% 55%, rgba(255, 255, 255, .17) 0 9deg, transparent 9deg 18deg), var(--tile);
+  box-shadow: 0 0 0 1px rgba(200, 215, 255, .55);
 }
-html.js .picture .art { width: 100%; }
-html.js .info article:not(.on) .art.dots, html.js .info article:not(.on) .art svg { animation: none; }
+html.js .poster::before, html.js .poster::after { content: ""; position: absolute; z-index: -1; background-size: 100% 100%; }
+html.js .poster::before { left: 0; top: 0; height: 100%; aspect-ratio: 112 / 88; }
+html.js .poster::after { right: -9%; top: -45%; height: 190%; aspect-ratio: 112 / 88; opacity: .2; }
+html.js .poster svg { display: block; width: 100%; height: 100%; }
+.poster text {
+  font-weight: 800; text-anchor: middle; fill: #fff; stroke: #0b0d38; stroke-width: 2.6px; stroke-linejoin: round; paint-order: stroke;
+  filter: drop-shadow(.5px .8px 0 rgba(0, 0, 30, .75));
+}
+.poster text:nth-child(even) { fill: #ffe14a; }
 .info h4 { font-size: 1.15rem; font-weight: 800; }
 html.js .info h4 { align-self: end; text-shadow: 1px 1px 0 #0a0840; line-height: 1.25; }
 .info .line { color: #d9dcff; }
@@ -164,10 +159,13 @@ html.js .info li::before { content: ""; position: absolute; left: 0; top: .55em;
   html.js .card h3 i { min-width: 0; padding: 0 .3em; }
   html.js .info h4 { font-size: 1.02rem; }
   html.js .info .line, html.js .info .more { font-size: .87rem; }
-  html.js .picture { width: 3rem; height: 3rem; }
+  /* A long title goes around the banner and continues below it. */
+  html.js .info article { display: block; }
+  html.js .poster { float: left; width: 9rem; margin: 0 .75rem .3rem 0; }
+  html.js .info .more { clear: both; padding-top: .5rem; margin-top: 0; }
   html.js .info article { padding: .65rem .75rem .75rem; column-gap: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.js .cube, html.js .cube[aria-current], html.js .arriving .files a, html.js .art.dots, html.js .art svg { animation: none; }
+  html.js .cube, html.js .cube[aria-current], html.js .arriving .files a, html.js .art::before { animation: none; }
   html.js .card::before, html.js .card > * { transition: none; }
 }

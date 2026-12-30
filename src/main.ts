@@ -53,6 +53,8 @@ const cards: Partial<Record<SectionId, Cards>> = {};
 for (const [id, panel] of Object.entries(panels)) {
   if (panel.classList.contains('cards')) cards[id as SectionId] = createCards(panel, () => void audio.play('move'));
 }
+// The pictures come while the first animation runs, so the cubes are complete when a panel opens.
+window.addEventListener('load', () => setTimeout(() => Object.values(cards).forEach((one) => one.load()), 800));
 const links = all<HTMLAnchorElement>('.slots a');
 let link = 0;
 

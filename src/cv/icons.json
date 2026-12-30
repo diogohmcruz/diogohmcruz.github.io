@@ -1,0 +1,447 @@
+{
+ "agreed": {
+  "tile": "#164a5a",
+  "frames": 16,
+  "stamp": "b713d23461"
+ },
+ "angular": {
+  "tile": "#39406e",
+  "frames": 22,
+  "stamp": "9c229f3410"
+ },
+ "apachekafka": {
+  "tile": "#39406e",
+  "frames": 12,
+  "stamp": "2aaf9e9207"
+ },
+ "argo": {
+  "tile": "#EF7B4D",
+  "frames": 12,
+  "stamp": "92a289a22a"
+ },
+ "aws": {
+  "tile": "#232f4e",
+  "frames": 18,
+  "stamp": "c432da8339"
+ },
+ "bell": {
+  "tile": "#1f4a8c",
+  "frames": 17,
+  "stamp": "a0e5db9b31"
+ },
+ "bitbucket": {
+  "tile": "#0052CC",
+  "frames": 16,
+  "stamp": "718fa0c1ee"
+ },
+ "bolt": {
+  "tile": "#4a2b8c",
+  "frames": 20,
+  "stamp": "a700a5170f"
+ },
+ "book": {
+  "tile": "#0e4d48",
+  "frames": 17,
+  "stamp": "6dbef789c8"
+ },
+ "bricks": {
+  "tile": "#5a2350",
+  "frames": 23,
+  "stamp": "03ad13a258"
+ },
+ "brush": {
+  "tile": "#4a2c10",
+  "frames": 12,
+  "stamp": "9243cf7473"
+ },
+ "camera": {
+  "tile": "#3a3f5c",
+  "frames": 17,
+  "stamp": "3196da46df"
+ },
+ "car": {
+  "tile": "#17375e",
+  "frames": 8,
+  "stamp": "d27de6ee36"
+ },
+ "check": {
+  "tile": "#1c5a34",
+  "frames": 12,
+  "stamp": "133bbfbe33"
+ },
+ "cloud": {
+  "tile": "#0a4a8c",
+  "frames": 12,
+  "stamp": "fbf3f0b462"
+ },
+ "cocktail": {
+  "tile": "#5c2a55",
+  "frames": 12,
+  "stamp": "04ca80dd16"
+ },
+ "coins": {
+  "tile": "#1b4a3c",
+  "frames": 20,
+  "stamp": "7a9f695b34"
+ },
+ "confluence": {
+  "tile": "#39406e",
+  "frames": 12,
+  "stamp": "d184e8fe10"
+ },
+ "css": {
+  "tile": "#663399",
+  "frames": 12,
+  "stamp": "6ff0c3743e"
+ },
+ "cube": {
+  "tile": "#1a2c5c",
+  "frames": 12,
+  "stamp": "23a45a2321"
+ },
+ "cucumber": {
+  "tile": "#23D96C",
+  "frames": 12,
+  "stamp": "6de865db2c"
+ },
+ "cypress": {
+  "tile": "#69D3A7",
+  "frames": 12,
+  "stamp": "64ce8ae991"
+ },
+ "database": {
+  "tile": "#1f4f8a",
+  "frames": 9,
+  "stamp": "50c9eb0f3b"
+ },
+ "datadog": {
+  "tile": "#632CA6",
+  "frames": 17,
+  "stamp": "e492388e07"
+ },
+ "degree": {
+  "tile": "#23307c",
+  "frames": 12,
+  "stamp": "02801bbf87"
+ },
+ "dice": {
+  "tile": "#7a1f2b",
+  "frames": 23,
+  "stamp": "266259549d"
+ },
+ "docker": {
+  "tile": "#6172FF",
+  "frames": 12,
+  "stamp": "5595d25af3"
+ },
+ "english": {
+  "tile": "#2c6f8c",
+  "frames": 12,
+  "stamp": "6ef81447f7"
+ },
+ "exchange": {
+  "tile": "#1f3f7a",
+  "frames": 12,
+  "stamp": "f584045b58"
+ },
+ "flyway": {
+  "tile": "#CC0200",
+  "frames": 22,
+  "stamp": "bad2919cd1"
+ },
+ "gatling": {
+  "tile": "#FF9E2A",
+  "frames": 16,
+  "stamp": "38fa04fe00"
+ },
+ "git": {
+  "tile": "#F03C2E",
+  "frames": 22,
+  "stamp": "e18e2d6cca"
+ },
+ "githubactions": {
+  "tile": "#2088FF",
+  "frames": 12,
+  "stamp": "a238f72a23"
+ },
+ "gitlab": {
+  "tile": "#FC6D26",
+  "frames": 12,
+  "stamp": "5cac240101"
+ },
+ "gnubash": {
+  "tile": "#4EAA25",
+  "frames": 12,
+  "stamp": "0975aa684a"
+ },
+ "googlebigquery": {
+  "tile": "#669DF6",
+  "frames": 12,
+  "stamp": "f980cef7b3"
+ },
+ "googlecloud": {
+  "tile": "#4285F4",
+  "frames": 12,
+  "stamp": "052ef1f016"
+ },
+ "grafana": {
+  "tile": "#F46800",
+  "frames": 14,
+  "stamp": "53ba05f9eb"
+ },
+ "headset": {
+  "tile": "#1f4a8c",
+  "frames": 12,
+  "stamp": "6d42196749"
+ },
+ "hibernate": {
+  "tile": "#59666C",
+  "frames": 22,
+  "stamp": "6e40c232b1"
+ },
+ "html5": {
+  "tile": "#E34F26",
+  "frames": 12,
+  "stamp": "4ad730c13a"
+ },
+ "javascript": {
+  "tile": "#F7DF1E",
+  "frames": 16,
+  "stamp": "72222da594"
+ },
+ "jenkins": {
+  "tile": "#D24939",
+  "frames": 12,
+  "stamp": "9b8955aa15"
+ },
+ "jest": {
+  "tile": "#C21325",
+  "frames": 17,
+  "stamp": "255ecc6381"
+ },
+ "jira": {
+  "tile": "#0052CC",
+  "frames": 22,
+  "stamp": "8ba1004970"
+ },
+ "junit5": {
+  "tile": "#25A162",
+  "frames": 22,
+  "stamp": "769e6af38d"
+ },
+ "key": {
+  "tile": "#3a2a8c",
+  "frames": 19,
+  "stamp": "fb1dc602d2"
+ },
+ "kibana": {
+  "tile": "#005571",
+  "frames": 12,
+  "stamp": "e42741ce26"
+ },
+ "kubernetes": {
+  "tile": "#326CE5",
+  "frames": 14,
+  "stamp": "bd4c5d7bde"
+ },
+ "lips": {
+  "tile": "#5a1840",
+  "frames": 12,
+  "stamp": "db1069ada2"
+ },
+ "loop": {
+  "tile": "#1c5570",
+  "frames": 12,
+  "stamp": "fdc279632e"
+ },
+ "mask": {
+  "tile": "#2a5a3a",
+  "frames": 18,
+  "stamp": "828b025ebe"
+ },
+ "medal-1": {
+  "tile": "#4b1d5e",
+  "frames": 24,
+  "stamp": "7a41b529e6"
+ },
+ "medal-2": {
+  "tile": "#1d3a6e",
+  "frames": 24,
+  "stamp": "827fdd35c6"
+ },
+ "medal-code": {
+  "tile": "#1b4a3c",
+  "frames": 24,
+  "stamp": "c1bc4e1062"
+ },
+ "mongodb": {
+  "tile": "#47A248",
+  "frames": 12,
+  "stamp": "5b223625e1"
+ },
+ "monitor": {
+  "tile": "#3b2a7a",
+  "frames": 12,
+  "stamp": "88ac67bd5f"
+ },
+ "openapiinitiative": {
+  "tile": "#6BA539",
+  "frames": 14,
+  "stamp": "e4f5c8365e"
+ },
+ "openid": {
+  "tile": "#F78C40",
+  "frames": 12,
+  "stamp": "c4a5d48bf4"
+ },
+ "openjdk": {
+  "tile": "#39406e",
+  "frames": 12,
+  "stamp": "236a259eea"
+ },
+ "opentelemetry": {
+  "tile": "#39406e",
+  "frames": 12,
+  "stamp": "0482790c75"
+ },
+ "opsgenie": {
+  "tile": "#39406e",
+  "frames": 17,
+  "stamp": "f550c5a056"
+ },
+ "paper": {
+  "tile": "#1d4f63",
+  "frames": 20,
+  "stamp": "10bfbd5232"
+ },
+ "payment": {
+  "tile": "#5a2a86",
+  "frames": 24,
+  "stamp": "e38914f54b"
+ },
+ "plant": {
+  "tile": "#2b2f45",
+  "frames": 23,
+  "stamp": "787eae8b76"
+ },
+ "plug": {
+  "tile": "#203f6b",
+  "frames": 12,
+  "stamp": "755261a5d7"
+ },
+ "portuguese": {
+  "tile": "#123f2a",
+  "frames": 12,
+  "stamp": "74aae9938a"
+ },
+ "postgresql": {
+  "tile": "#4169E1",
+  "frames": 12,
+  "stamp": "e51fcfe2e6"
+ },
+ "prometheus": {
+  "tile": "#E6522C",
+  "frames": 12,
+  "stamp": "9fffb69451"
+ },
+ "quarkus": {
+  "tile": "#4695EB",
+  "frames": 12,
+  "stamp": "eb01afb3c0"
+ },
+ "red-green": {
+  "tile": "#222a55",
+  "frames": 12,
+  "stamp": "704b5a583a"
+ },
+ "redhatopenshift": {
+  "tile": "#EE0000",
+  "frames": 14,
+  "stamp": "28c141f38c"
+ },
+ "redis": {
+  "tile": "#FF4438",
+  "frames": 16,
+  "stamp": "07e3f98afe"
+ },
+ "sass": {
+  "tile": "#CC6699",
+  "frames": 12,
+  "stamp": "cc6ac5cbaf"
+ },
+ "services": {
+  "tile": "#0f5a54",
+  "frames": 12,
+  "stamp": "946d20b6ae"
+ },
+ "shield": {
+  "tile": "#6b3a12",
+  "frames": 12,
+  "stamp": "7b03ee08f9"
+ },
+ "shop": {
+  "tile": "#254a6b",
+  "frames": 12,
+  "stamp": "78b3780b21"
+ },
+ "sonarqubeserver": {
+  "tile": "#126ED3",
+  "frames": 12,
+  "stamp": "564403f37f"
+ },
+ "springboot": {
+  "tile": "#6DB33F",
+  "frames": 22,
+  "stamp": "645c8c699e"
+ },
+ "sql": {
+  "tile": "#274b57",
+  "frames": 12,
+  "stamp": "0ae01f73ed"
+ },
+ "stream": {
+  "tile": "#2b2f45",
+  "frames": 12,
+  "stamp": "82147135fd"
+ },
+ "tasks": {
+  "tile": "#24508f",
+  "frames": 16,
+  "stamp": "e77894cf3e"
+ },
+ "team": {
+  "tile": "#273a86",
+  "frames": 12,
+  "stamp": "2d7c726c21"
+ },
+ "terraform": {
+  "tile": "#844FBA",
+  "frames": 12,
+  "stamp": "929f8b0515"
+ },
+ "thesis": {
+  "tile": "#5b1f3a",
+  "frames": 12,
+  "stamp": "b9c4db49d4"
+ },
+ "typescript": {
+  "tile": "#3178C6",
+  "frames": 16,
+  "stamp": "6ce9b0e40f"
+ },
+ "uml": {
+  "tile": "#FABD14",
+  "frames": 12,
+  "stamp": "d9073c01b8"
+ },
+ "upload": {
+  "tile": "#0a4a8c",
+  "frames": 10,
+  "stamp": "d5b7afcb27"
+ },
+ "warning": {
+  "tile": "#7a2430",
+  "frames": 16,
+  "stamp": "80b6337e63"
+ }
+}

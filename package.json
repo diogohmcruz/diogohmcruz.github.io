@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "pdf": "node scripts/pdf.mjs",
-    "dev": "npm run pdf && vite",
-    "build": "npm run pdf && tsc --noEmit && vite build",
+    "icons": "node scripts/icons/index.ts",
+    "dev": "npm run pdf && npm run icons && vite",
+    "build": "npm run pdf && npm run icons && tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
