@@ -132,21 +132,23 @@ section(
   },
 );
 
-const skillLine = ({ group, items }) => `${group}: ${items.join(', ')}`;
+const skillLine = ([area, names]) => `${area}: ${names.join(', ')}`;
+const areas = new Map();
+for (const { name, area } of cv.skills.flatMap(({ items }) => items)) areas.set(area, [...(areas.get(area) ?? []), name]);
 
 section(
   'Skills',
-  cv.skills,
+  [...areas],
   (skill) => heightOf(skillLine(skill)),
   (skill) => write(skillLine(skill)),
 );
 
 section(
-  'Education',
+  'Education and certificates',
   cv.education,
-  (item) => heightOf(item.degree, BOLD, 10.5) + heightOf(`${item.school}, ${item.period}`),
+  (item) => heightOf(item.title, BOLD, 10.5) + heightOf(`${item.school}, ${item.period}`),
   (item) => {
-    write(item.degree, { font: BOLD, size: 10.5 });
+    write(item.title, { font: BOLD, size: 10.5 });
     write(`${item.school}, ${item.period}`, { color: MUTED });
   },
 );

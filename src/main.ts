@@ -1,7 +1,8 @@
 import { createAudio } from './audio';
 import { playBoot, powerOn } from './boot';
+import { createCards, type Cards } from './cards';
 import { cv } from './cv/data';
-import { previewRows } from './cv/preview';
+import { previewFaces } from './cv/preview';
 import { assemble, renderLeds } from './led';
 import { drawIcon } from './led/icons';
 import { createScene } from './scene';
@@ -28,7 +29,7 @@ const audio = createAudio();
 // WebGL can be unavailable. The page then goes from a plain menu to the screens.
 let scene: CubeScene | null = null;
 try {
-  scene = createScene($<HTMLCanvasElement>('#scene'), previewRows(cv));
+  scene = createScene($<HTMLCanvasElement>('#scene'), previewFaces(cv));
 } catch (error) {
   console.warn('3D scene unavailable', error);
   html.classList.add('flat');
@@ -48,6 +49,10 @@ let ticket = 0;
 const isSection = (value: string | undefined): value is SectionId => !!value && value in panels;
 const pages = (id: SectionId) => all('article', panels[id]).filter((a) => a.parentElement!.classList.contains('screen'));
 const page: Record<string, number> = {};
+const cards: Partial<Record<SectionId, Cards>> = {};
+for (const [id, panel] of Object.entries(panels)) {
+  if (panel.classList.contains('cards')) cards[id as SectionId] = createCards(panel, () => void audio.play('move'));
+}
 const links = all<HTMLAnchorElement>('.slots a');
 let link = 0;
 
@@ -57,8 +62,10 @@ function update(to: State) {
   menu.hidden = to !== 'menu';
   enter.hidden = to !== 'face';
   const paged = to === 'screen' && !!section && panels[section].classList.contains('pages');
-  const chooses = paged || (to === 'screen' && section === 'about');
+  const grid = to === 'screen' && !!section && !!cards[section];
+  const chooses = paged || grid || (to === 'screen' && section === 'about');
   stick.hidden = !(to === 'menu' || chooses);
+  stick.toggleAttribute('data-row', to === 'screen' && !grid); // only left and right are active
   stick.querySelector('span')!.textContent = to === 'menu' ? 'Menu Selection' : 'Select';
   stick.querySelector('.touch')!.textContent = paged ? 'Swipe' : 'Tap';
   back.hidden = to === 'menu' || to === 'boot';
@@ -118,11 +125,9 @@ async function open(instant = false) {
   panels[id].querySelector<HTMLElement>('h2')!.focus({ preventScroll: true });
   if (id === 'about') select(link, false);
   if (!instant) {
-    void assemble(leds(id), {
-      x: innerWidth / 2,
-      y: parseFloat(box.getPropertyValue('--middle')) || innerHeight / 2,
-      radius: (parseFloat(box.getPropertyValue('--half')) || 200) * 1.1,
-    });
+    const middle = { x: innerWidth / 2, y: parseFloat(box.getPropertyValue('--middle')) || innerHeight / 2 };
+    cards[id]?.enter(middle);
+    void assemble(leds(id), { ...middle, radius: (parseFloat(box.getPropertyValue('--half')) || 200) * 1.1 });
   }
   await leave;
 }
@@ -152,6 +157,7 @@ const goOn = () => {
 function browse(step: number) {
   if (state !== 'screen' || !section) return;
   if (section === 'about') return select(link + step);
+  if (cards[section]) return void cards[section]!.move(step < 0 ? 'ArrowLeft' : 'ArrowRight');
   if (!panels[section].classList.contains('pages')) return;
   const before = page[section];
   turnPage(section, before + step);
@@ -223,6 +229,7 @@ addEventListener('keydown', (event) => {
   else if (key === 'Enter' && !onControl) goOn();
   else if (state === 'menu' && arrows[key]) void show(arrows[key]);
   else if (state === 'face' && opposite[section!] === key) void show(null);
+  else if (state === 'screen' && cards[section!] && arrows[key]) cards[section!]!.move(key);
   else if (state === 'screen' && (key === 'ArrowLeft' || key === 'ArrowRight')) browse(key === 'ArrowLeft' ? -1 : 1);
   else return;
   event.preventDefault();

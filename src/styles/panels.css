@@ -1,7 +1,5 @@
-/* The dot displays of the four sections. */
-#panel-experience { --lit: #b445f2; --unlit: #6a2a9c; --tag: #d59cff; }
+/* The dot displays. The memory cards of the other two sections are in cards.css. */
 #panel-projects { --lit: #f5b81e; --unlit: #a8690f; --tag: #ffe23d; }
-#panel-skills { --lit: #a4ee2c; --unlit: #2f8f1e; --tag: #1fc79a; }
 #panel-about { --lit: #6f8bff; --unlit: #3d47b8; --tag: #9fb4ff; }
 
 .screen { max-width: 46rem; margin: 0 auto; padding: 1.25rem; }
@@ -53,9 +51,6 @@ html.led-flying .panel:not([hidden]) .led canvas { visibility: hidden; }
 .values { display: flex; flex-wrap: wrap; justify-content: center; gap: .85rem 2rem; }
 .values .led { --dot: 2.75; }
 #panel-projects .values .led { --dot: 3.75; }
-.values.stack { gap: 1rem 3rem; }
-.values.stack .text { margin-top: .4rem; font-size: .85rem; }
-#panel-skills .screen .label { margin: 1.05rem 0 .4rem; }
 
 /* A change of page: arrows and bars made of blocks. */
 .arrow { position: fixed; z-index: 3; top: 38%; left: calc(50% - min(31rem, 50vw - 3rem)); width: 3rem; height: 3.5rem; color: var(--lit); }

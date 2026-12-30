@@ -1,0 +1,87 @@
+const COLUMNS = 4;
+
+export interface Cards {
+  /** Move the cursor with an arrow key. The result is false when there is no file on that side. */
+  move(key: string): boolean;
+  /** The files fly in from a place on the screen. */
+  enter(from?: { x: number; y: number }): void;
+}
+
+/** The two memory cards of a panel: a cursor on the pictures, and the details of the selected file below them. */
+export function createCards(panel: HTMLElement, onMove: () => void): Cards {
+  const cards = [...panel.querySelectorAll<HTMLElement>('.card')];
+  // The place of each file: the columns go on from the first card to the second one.
+  const files = cards.flatMap((card, c) =>
+    [...card.querySelectorAll<HTMLAnchorElement>('.files a')].map((link, i) => ({
+      link,
+      card,
+      column: c * COLUMNS + (i % COLUMNS),
+      row: Math.floor(i / COLUMNS),
+      details: panel.querySelector<HTMLElement>(link.hash)!,
+    })),
+  );
+  let current = files[0];
+  const names = panel.dataset.section === 'skills' ? document.createElement('p') : null;
+  if (names) {
+    names.className = 'names';
+    names.setAttribute('aria-hidden', 'true'); // the links have the same names
+    panel.querySelector('.info')!.after(names);
+  }
+
+  function select(file: (typeof files)[number], noise = true) {
+    if (noise && file === current) return;
+    current = file;
+    for (const other of files) {
+      const on = other === file;
+      other.link.tabIndex = on ? 0 : -1;
+      other.link.toggleAttribute('aria-current', on);
+      other.details.classList.toggle('on', on);
+    }
+    cards.forEach((card) => card.classList.toggle('on', card === file.card));
+    names?.replaceChildren(
+      ...files
+        .filter((other) => other.card === file.card)
+        .flatMap((other, i) => {
+          const name = document.createElement(other === file ? 'b' : 'span');
+          name.textContent = other.link.textContent;
+          return i ? ['\u00a0· ', name] : [name];
+        }),
+    );
+    if (noise) onMove();
+  }
+  for (const file of files) {
+    file.link.addEventListener('click', (event) => {
+      event.preventDefault();
+      select(file);
+    });
+    file.link.addEventListener('focus', () => select(file));
+    file.link.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && select(file));
+  }
+  panel.querySelector('.info')!.setAttribute('aria-live', 'polite');
+  select(current, false);
+
+  return {
+    move(key) {
+      const across = key === 'ArrowLeft' || key === 'ArrowRight';
+      const step = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+      const { row, column } = current;
+      // The nearest file in the same row, or in the next row of the same card.
+      const next = files
+        .filter((f) => (across ? f.row === row && (f.column - column) * step > 0 : f.card === current.card && f.row === row + step))
+        .sort((a, b) => Math.abs(a.column - column) - Math.abs(b.column - column))[0];
+      if (!next) return false;
+      next.link.focus({ preventScroll: true });
+      return true;
+    },
+    enter(from) {
+      if (!from) return;
+      for (const { link } of files) {
+        const box = link.getBoundingClientRect();
+        link.style.setProperty('--from', `${from.x - box.left - box.width / 2}px, ${from.y - box.top - box.height / 2}px`);
+        link.style.setProperty('--wait', `${Math.round(Math.random() * 260)}ms`);
+      }
+      panel.classList.add('arriving');
+      setTimeout(() => panel.classList.remove('arriving'), 1100);
+    },
+  };
+}

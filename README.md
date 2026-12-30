@@ -26,6 +26,13 @@ Other commands:
 All CV data is in `src/cv/data.ts`. The file `src/cv/schema.ts` shows the fields.
 The site and the PDF both use this data.
 
+Each job and each skill has an `icon`. It is one of these:
+
+- a slug from <https://simpleicons.org>, for example `apachekafka`
+- a name from `PICTURES` in `src/cv/icons.ts`, for the small dot pictures
+
+The build stops with a message if an icon does not exist. The logos are trademarks of their owners.
+
 Your name is also written in `index.html` (page title, description and header). Change it there too.
 
 After you change the data, run `npm run pdf`. The `dev` server does not remake the PDF by itself.

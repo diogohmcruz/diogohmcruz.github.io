@@ -13,7 +13,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import type { BootBeat, CubeScene, FaceRows, SectionId } from '../types';
+import type { BootBeat, CubeScene, Faces, SectionId } from '../types';
 import { faceTexture, labelTexture } from './faces';
 import { RADIUS, glassMaterial } from './glass';
 import { COMPLETE, END, FALL, TUMBLE, TUMBLES, TUMBLE_LENGTH, whirl } from '../boot/times';
@@ -68,7 +68,7 @@ interface Tween {
   resolve(): void;
 }
 
-export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScene {
+export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScene {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true }); // throws without WebGL
   renderer.setClearColor(0x000000, 0);
   const scene = new Scene();
@@ -117,7 +117,7 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
     for (const id of IDS) {
       for (const [mesh, map] of [
         [labels[id], labelTexture(TITLES[id])],
-        [faces[id], faceTexture(TITLES[id], rows[id])],
+        [faces[id], faceTexture(TITLES[id], content[id])],
       ] as const) {
         mesh.material.map?.dispose();
         mesh.material.map = map;

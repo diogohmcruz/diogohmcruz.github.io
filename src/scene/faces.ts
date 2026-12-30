@@ -1,5 +1,6 @@
 // Text on the cube, drawn on canvas.
 import { CanvasTexture, LinearFilter } from 'three';
+import type { Face } from '../types';
 
 const FONT = '"M PLUS 1p", system-ui, sans-serif';
 
@@ -35,12 +36,13 @@ export const labelTexture = (text: string) =>
     write(g, text, 512, 132, 158, 1000);
   });
 
-/** A section face: the title, and strips with a label and a value. */
-export const faceTexture = (title: string, rows: [string, string][]) =>
+/** A section face: the title, and strips with a label and a value, or two memory cards. */
+export const faceTexture = (title: string, face: Face) =>
   texture(1024, 1024, (g) => {
     g.textAlign = 'center';
     write(g, title, 512, 130, 118, 960);
-    rows.forEach(([label, value], i) => {
+    if ('cards' in face) return face.cards.forEach((name, i) => card(g, 'AB'[i], name, i ? 540 : 60));
+    face.rows.forEach(([label, value], i) => {
       const y = 450 + i * 240;
       const strip = g.createLinearGradient(0, 0, 1024, 0);
       strip.addColorStop(0, 'rgba(190, 185, 215, .20)');
@@ -54,3 +56,20 @@ export const faceTexture = (title: string, rows: [string, string][]) =>
       write(g, value, 972, y + 4, 84, 860 - used);
     });
   });
+
+/** A memory card seen through the glass, with its letter and its name below. */
+function card(g: CanvasRenderingContext2D, letter: string, name: string, x: number) {
+  const [y, width, height] = [250, 424, 440];
+  const body = g.createLinearGradient(x, y, x + width, y + height);
+  body.addColorStop(0, 'rgba(215, 215, 235, .38)');
+  body.addColorStop(1, 'rgba(190, 185, 215, .20)');
+  g.fillStyle = body;
+  g.fillRect(x, y, width, height);
+  g.fillStyle = 'rgba(10, 12, 40, .28)';
+  g.fillRect(x + 18, y + 18, width - 36, 44);
+  g.strokeStyle = 'rgba(235, 235, 250, .55)';
+  g.lineWidth = 5;
+  g.strokeRect(x, y, width, height);
+  write(g, letter, x + width / 2, y + height + 88, 130, width);
+  write(g, name, x + width / 2, y + height + 190, 58, width);
+}

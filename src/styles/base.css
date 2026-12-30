@@ -73,7 +73,7 @@ html[data-state="boot"] #legend, html[data-state="boot"] #sound { opacity: 0; }
 .arrows b:nth-child(2)::before { transform: rotate(-90deg); }
 .arrows b:nth-child(3)::before { transform: rotate(180deg); }
 .arrows b:nth-child(4)::before { transform: rotate(90deg); }
-html[data-state="screen"] .arrows b:is(:nth-child(1), :nth-child(3)) { opacity: .3; } /* only left and right are active */
+#stick[data-row] .arrows b:is(:nth-child(1), :nth-child(3)) { opacity: .3; }
 .key .touch { display: none; background: radial-gradient(closest-side, #77777f 20%, rgba(119, 119, 127, .45) 60%, transparent); }
 @media (hover: none) and (pointer: coarse) { /* phones have no arrow keys */
   .key .arrows { display: none; }
