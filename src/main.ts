@@ -45,6 +45,7 @@ type State = 'boot' | 'menu' | 'face' | 'screen';
 let state: State = 'menu';
 let section: SectionId | null = null;
 let ticket = 0;
+let leaving = false; // the cube dissolves
 
 const isSection = (value: string | undefined): value is SectionId => !!value && value in panels;
 const pages = (id: SectionId) => all('article', panels[id]).filter((a) => a.parentElement!.classList.contains('screen'));
@@ -93,9 +94,10 @@ function turnPage(id: SectionId, index: number) {
   next.disabled = page[id] === list.length - 1;
 }
 
-/** Menu face -> section face, or section face -> menu face. */
-async function show(id: SectionId | null) {
+/** Menu face -> section face, or section face -> menu face. `turned`: the visitor did it by hand. */
+async function show(id: SectionId | null, turned = false) {
   const from = section;
+  letGo();
   const own = ++ticket;
   void audio.play(id ? 'move' : 'back');
   section = id;
@@ -105,7 +107,7 @@ async function show(id: SectionId | null) {
   if (id) confirm.focus({ preventScroll: true });
   else menu.querySelector<HTMLButtonElement>(`[data-section="${from}"]`)?.focus({ preventScroll: true });
   if (!id) scene?.highlight(null);
-  await scene?.show(id);
+  if (!turned) await scene?.show(id);
   return own === ticket;
 }
 
@@ -114,10 +116,13 @@ async function open(instant = false) {
   if (!section || state === 'screen') return;
   const id = section;
   const own = ++ticket;
+  letGo();
+  leaving = true;
   void audio.play('select');
   const box = getComputedStyle(html);
   const leave = instant ? scene?.rest(id) : scene?.open();
   if (!instant && scene) await new Promise((resolve) => setTimeout(resolve, 260));
+  leaving = false;
   if (own !== ticket) return;
   update('screen');
   if (panels[id].classList.contains('pages')) turnPage(id, page[id] ?? 0);
@@ -224,7 +229,7 @@ sound.addEventListener('click', () => {
 const arrows: Record<string, SectionId> = { ArrowUp: 'experience', ArrowDown: 'about', ArrowLeft: 'skills', ArrowRight: 'projects' };
 const opposite: Record<SectionId, string> = { experience: 'ArrowDown', about: 'ArrowUp', skills: 'ArrowRight', projects: 'ArrowLeft' };
 addEventListener('keydown', (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || state === 'boot') return;
+  if (event.altKey || event.ctrlKey || event.metaKey || state === 'boot' || hold?.moving) return;
   const { key } = event;
   const onControl = !!(event.target as HTMLElement).closest?.('button, a');
   if (key === 'Escape' || key === 'Backspace') goBack();
@@ -237,28 +242,68 @@ addEventListener('keydown', (event) => {
   event.preventDefault();
 });
 
-// Swipe: towards a label on the menu; left and right change the page on a screen.
-let press: { x: number; y: number } | null = null;
+// The hand: drag the cube to turn it. On a screen, a swipe to the left or the right changes the page.
+interface Hold {
+  id: number;
+  x: number;
+  y: number;
+  moving: boolean;
+  /** The last places of the pointer, for the speed at the end. */
+  trail: { x: number; y: number; time: number }[];
+}
+let hold: Hold | null = null;
 let swiped = false;
+function letGo() {
+  hold = null;
+  delete html.dataset.hold;
+}
+const halfSide = () => parseFloat(html.style.getPropertyValue('--half')) || 200;
+
 addEventListener('pointerdown', (e) => {
-  press = { x: e.clientX, y: e.clientY };
   swiped = false;
+  if (!e.isPrimary || e.button) return;
+  hold = { id: e.pointerId, x: e.clientX, y: e.clientY, moving: false, trail: [] };
 });
-addEventListener('pointercancel', () => (press = null));
-addEventListener('pointerup', (e) => {
-  if (!press || state === 'boot') return;
-  const dx = e.clientX - press.x;
-  const dy = e.clientY - press.y;
-  press = null;
-  const across = Math.abs(dx) > Math.abs(dy);
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
-  const key = across ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown';
-  if (state === 'menu') void show(arrows[key]);
-  else if (state === 'face' && opposite[section!] === key) void show(null);
-  else if (state === 'screen' && across && e.pointerType !== 'mouse') browse(dx < 0 ? 1 : -1);
-  else return;
+addEventListener('pointermove', (e) => {
+  if (!scene || e.pointerId !== hold?.id) return;
+  const dx = e.clientX - hold.x;
+  const dy = e.clientY - hold.y;
+  if (!hold.moving) {
+    const turns = (state === 'menu' || state === 'face') && !leaving;
+    if (!turns || Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 5 : 9)) return;
+    // The way starts here, so the cube does not jump.
+    hold = { ...hold, x: e.clientX, y: e.clientY, moving: true };
+    html.setPointerCapture(e.pointerId);
+    html.dataset.hold = '';
+    scene.highlight(null);
+    scene.grab(Math.abs(dx) > Math.abs(dy));
+  } else scene.drag(dx / halfSide(), dy / halfSide());
+  hold.trail = [...hold.trail.filter((p) => e.timeStamp - p.time < 100), { x: e.clientX, y: e.clientY, time: e.timeStamp }];
+});
+function drop(e: PointerEvent) {
+  if (e.pointerId !== hold?.id) return;
+  const { x, y, moving, trail } = hold;
+  letGo();
+  const dx = e.clientX - x;
+  const dy = e.clientY - y;
+  if (moving && scene) {
+    const old = trail.find((p) => e.timeStamp - p.time < 100);
+    const time = old && e.type === 'pointerup' ? (e.timeStamp - old.time) / 1000 : 0;
+    const speed = (now: number, before: number) => (time > 0.01 ? (now - before) / time / halfSide() : 0);
+    const id = scene.release(speed(e.clientX, old?.x ?? 0), speed(e.clientY, old?.y ?? 0));
+    if (id !== section) void show(id, true);
+  } else {
+    if (e.type !== 'pointerup' || state === 'boot' || Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
+    const across = Math.abs(dx) > Math.abs(dy);
+    if (state === 'menu') void show(arrows[across ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown']);
+    else if (state === 'screen' && across && e.pointerType !== 'mouse') browse(dx < 0 ? 1 : -1);
+    else return;
+  }
   swiped = true;
-});
+  setTimeout(() => (swiped = false), 60);
+}
+addEventListener('pointerup', drop);
+addEventListener('pointercancel', drop);
 // The click at the end of a swipe must not press the button under the finger.
 addEventListener(
   'click',

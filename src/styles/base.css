@@ -42,6 +42,13 @@ html.js:not([data-state]) :is(.panel, #legend, #sound, .arrow) { visibility: hid
 #menu [data-section="projects"] { left: calc(50% + var(--half) * .76); }
 #enter { left: 50%; top: var(--middle); width: calc(var(--half) * 2); height: calc(var(--half) * 2); }
 
+/* A finger scrolls up and down. The page itself uses the movement to the sides: without this, the browser takes it. */
+html.js, html.js .panel { touch-action: pan-y pinch-zoom; }
+/* The visitor can take the cube with the mouse or a finger, so a finger must not move the page. */
+html.js:not(.flat):is([data-state="menu"], [data-state="face"]) { touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+html:is([data-state="menu"], [data-state="face"]) #scene { cursor: grab; }
+html[data-hold], html[data-hold] * { cursor: grabbing !important; }
+
 /* The legend at the bottom: a round key with a soft light, three dots, and its action. */
 #legend {
   position: fixed; z-index: 4; left: 0; right: 0;
