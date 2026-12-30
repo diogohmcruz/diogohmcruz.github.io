@@ -30,7 +30,7 @@ export interface CubeScene {
   dispose(): void;
 }
 
-export type SoundName = 'move' | 'select' | 'back' | 'boot';
+export type SoundName = 'power' | 'move' | 'select' | 'back' | 'boot';
 
 /** src/audio/index.ts exports: createAudio(): AudioController */
 export interface AudioController {

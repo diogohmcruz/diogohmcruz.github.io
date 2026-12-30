@@ -16,6 +16,12 @@ interface Note {
 }
 
 const SOUNDS: Record<Exclude<SoundName, 'boot'>, Note[]> = {
+  // The click of the button, and the light that comes on.
+  power: [
+    { at: 0, freq: 170, to: 55, length: 0.09, gain: 0.22, wave: 'triangle' },
+    { at: 0.1, freq: 110, to: 220, length: 1.1, gain: 0.05, wave: 'triangle' },
+    { at: 0.16, freq: 330, to: 440, length: 1, gain: 0.02 },
+  ],
   move: [{ at: 0, freq: 420, to: 560, length: 0.07, gain: 0.09, wave: 'triangle' }],
   select: [
     { at: 0, freq: 523, length: 0.09, gain: 0.09, wave: 'triangle' },
@@ -154,7 +160,7 @@ export function createAudio(): AudioController {
       }
       endScore();
       if (boot) stopPad?.();
-      if (boot || !stopPad) stopPad = startPad(context, output, boot ? END / 1000 : 0);
+      if (name !== 'power' && (boot || !stopPad)) stopPad = startPad(context, output, boot ? END / 1000 : 0);
       if (name !== 'boot') return schedule(context, output, SOUNDS[name]);
       score = context.createGain();
       score.connect(output);

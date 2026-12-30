@@ -12,7 +12,6 @@
   top: calc(var(--middle) + var(--half) * 1.02);
   opacity: 0;
   transition: opacity .2s;
-  line-height: 1;
 }
 .boot-name[data-beat] { opacity: 1; }
 /* The hit of the last cube also shakes the name. */
@@ -26,54 +25,99 @@
   100% { transform: none; }
 }
 .boot-name[data-beat="glass"] { opacity: 0; }
-.boot-name span, .boot-name b { display: block; text-transform: uppercase; }
-.boot-name span {
-  font-size: calc(var(--half) * .115);
-  font-weight: 500;
-  letter-spacing: .62em;
-  margin-right: -.62em;
-  color: #8d8d99;
-}
-.boot-name b {
-  margin-top: .12em;
-  font-size: calc(var(--half) * .27);
-  font-weight: 800;
-  letter-spacing: .02em;
-  transform: scaleX(1.45);
-}
+/*
+ * The name has the proportions of the name on the real console: two lines of the same width, close together. The first
+ * one is light and has three quarters of the height.
+ */
+.wordmark { font-size: calc(var(--half) * .27); line-height: .73; }
+.wordmark :is(span, b) { position: relative; display: block; text-transform: uppercase; }
+.wordmark span { left: -.088em; font-size: .75em; font-weight: 500; letter-spacing: .41em; margin-right: -.41em; transform: scaleX(.9); color: #a3a1b1; }
+.wordmark b { margin-top: .22em; font-weight: 800; letter-spacing: .02em; margin-right: -.02em; transform: scaleX(1.22); }
 .boot-hint { bottom: max(1.25rem, env(safe-area-inset-bottom)); font-size: .75rem; color: #6d6d78; }
 
-/* The console is still off: a round power button with a small orange light, as on the front of the machine. */
-.power {
-  position: absolute; inset: 0; z-index: 1; background: #000;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
-  transition: opacity .45s ease .12s;
-  -webkit-tap-highlight-color: transparent;
+/* The console is still off: thin lines on black, and one bright button. All sizes are parts of its width. */
+.power { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: #000; -webkit-tap-highlight-color: transparent; }
+.console {
+  --u: calc(min(94vw, 84vh, 40rem) / 100);
+  --light: #ff8a2a;
+  position: absolute; left: calc(50% - 50 * var(--u)); top: calc(var(--middle) - 50 * var(--u)); /* the cube falls where the name is */
+  width: calc(100 * var(--u)); height: calc(100 * var(--u));
 }
-.power button { display: grid; justify-items: center; gap: 1.5rem; padding: .9rem 1.4rem; transition: opacity .25s ease; }
-.power button:focus-visible { outline: none; }
-.power button:focus-visible span { text-shadow: 0 0 .7em #fff; }
-.power span { display: inline-flex; align-items: center; gap: .35em; letter-spacing: .02em; }
-.power .loud { font-size: 1.35rem; font-weight: 800; }
-.power .quiet { font-size: .95rem; opacity: .5; }
-.power .quiet:focus-visible { opacity: 1; }
-@media (hover: hover) { .power .quiet:hover { opacity: 1; } }
-.power .quiet .speakers { width: 1.15rem; height: 1.15rem; }
-.power .loud .mute, .power .quiet .waves { display: none; }
-/* The button: a shallow round key, a ring with an opening, and a line. */
-.power i {
-  position: relative; width: 6.4rem; height: 6.4rem; border-radius: 50%;
-  background: radial-gradient(circle at 50% 28%, #3d3a63, #1b1933 62%, #100f20);
-  box-shadow: inset 0 .12rem .1rem rgba(190, 180, 255, .28), inset 0 -.3rem .6rem rgba(0, 0, 0, .55), 0 0 0 .34rem #07060f, 0 0 0 .4rem #2b2947, 0 0 3.6rem .5rem rgba(255, 138, 31, .26);
-  transition: transform .12s ease;
+.console > * { position: absolute; }
+.console svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The line comes out of the dark at the top. */
+.lines { left: 0; top: 0; width: 100%; height: 112%; -webkit-mask: linear-gradient(transparent, #000 15%); mask: linear-gradient(transparent, #000 15%); }
+.wire { stroke: rgba(196, 188, 255, .3); }
+.wire path { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.current path { stroke: var(--light); stroke-width: .4; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+/* The orange light at the front of the console. It is off. */
+.lamp { fill: #ffb374; stroke: none; opacity: 0; }
+
+/* The name, in a circle of soft light: violet, and orange when the power is on. */
+.name { left: calc(24 * var(--u)); top: calc(24 * var(--u)); width: calc(52 * var(--u)); height: calc(52 * var(--u)); border-radius: 50%; }
+.name.wordmark { font-size: calc(8.6 * var(--u)); }
+.name :is(span, b) { transition: color .4s; }
+.aura, .aura::before, .aura::after { position: absolute; inset: 0; border-radius: 50%; }
+.aura { inset: calc(-12 * var(--u)); animation: breathe 4.2s ease-in-out infinite; }
+.aura::before, .aura::after {
+  content: ""; transition: opacity .35s ease;
+  background: radial-gradient(closest-side, transparent 40%, rgb(var(--tint) / calc(.03 * var(--power))) 50%, rgb(var(--tint) / calc(.12 * var(--power))) 60%, rgb(var(--tint) / calc(.27 * var(--power))) 67%, rgb(var(--tint) / calc(.34 * var(--power))) 70%, rgb(var(--tint) / calc(.25 * var(--power))) 74%, rgb(var(--tint) / calc(.11 * var(--power))) 82%, rgb(var(--tint) / calc(.03 * var(--power))) 91%, transparent);
 }
-.power i svg {
-  position: absolute; inset: 27%; width: 46%; height: 46%; fill: none; stroke: #ffa04a; stroke-width: 2.3; stroke-linecap: round;
-  filter: drop-shadow(0 0 .45rem rgba(255, 138, 31, .75)); animation: standby 2.6s ease-in-out infinite;
+.aura::before { --tint: 134 112 255; --power: 1; opacity: .8; }
+.aura::after { --tint: 255 122 38; --power: 2; opacity: 0; }
+@keyframes breathe { 50% { opacity: .65; } }
+
+/* The three buttons. The power button is the only bright thing. */
+.console > :is(.loud, .quiet, .open) { display: grid; place-items: center; border-radius: 50%; transform: translate(-50%, -50%); }
+.console > :is(.loud, .quiet, .open)::after { content: ""; position: absolute; inset: min(-.45rem, -1.5 * var(--u)); border-radius: 50%; } /* for fingers */
+.loud {
+  left: 10.5%; top: 25%; width: calc(14 * var(--u)); height: calc(14 * var(--u));
+  background: radial-gradient(circle at 50% 20%, #fff, #e8e5f5 55%, #c6c1de);
+  box-shadow: 0 0 calc(2.2 * var(--u)) rgba(214, 208, 255, .45), 0 0 calc(8 * var(--u)) rgba(150, 136, 255, .4), inset 0 calc(-.5 * var(--u)) calc(1.1 * var(--u)) rgba(70, 58, 130, .3);
+  transition: filter .25s, scale .15s;
 }
-@keyframes standby { 50% { opacity: .55; } }
-.power .loud:active i, .power.on i { transform: scale(.95); }
-.power:is(.on, .on-quiet) { opacity: 0; pointer-events: none; }
-.power:is(.on, .on-quiet) i svg { animation: none; stroke: #ffe3c2; filter: drop-shadow(0 0 .8rem #ff9a3a); }
-.power.on .quiet, .power.on-quiet .loud span { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .power i svg { animation: none; } }
+.quiet, .open { top: 87%; width: calc(11 * var(--u)); height: calc(11 * var(--u)); color: #fff; border: 1.5px solid rgba(255, 255, 255, .15); transition: border-color .25s; }
+.quiet { left: 10.5%; }
+.open { left: 89.5%; }
+.console :is(.quiet, .open) svg { width: 44%; height: auto; stroke-width: 1.8; opacity: .3; transition: opacity .25s; }
+.quiet .waves { display: none; }
+/* The names of the buttons are for the mouse and the keyboard. */
+.console > :not(.name) > span {
+  position: absolute; top: calc(100% + .6rem); white-space: nowrap; font-size: .9rem; color: #d9d5ee;
+  opacity: 0; translate: 0 -.25rem; transition: opacity .2s, translate .2s; pointer-events: none;
+}
+.console > .loud > span { top: auto; left: calc(100% + 5 * var(--u)); translate: -.25rem 0; }
+.console > :focus-visible { outline: none; }
+.console > :focus-visible > span { opacity: 1; translate: none; }
+.console > .loud:focus-visible { outline: 2px solid #fff; outline-offset: .3rem; }
+.console > :is(.quiet, .open):focus-visible { border-color: #fff; }
+.console > :focus-visible svg { opacity: 1; }
+@media (hover: hover) {
+  .console > :hover > span, .name:hover ~ .loud > span { opacity: 1; translate: none; }
+  .console > :is(.quiet, .open):hover { border-color: rgba(255, 255, 255, .8); }
+  .console > :is(.quiet, .open):hover svg { opacity: 1; }
+  .name:hover ~ .loud, .loud:hover { filter: brightness(1.08) drop-shadow(0 0 calc(3 * var(--u)) rgba(190, 180, 255, .7)); }
+  .name:hover .aura::before, .console:has(.loud:hover) .aura::before { opacity: 1.0; filter: brightness(1.35); }
+}
+.loud:active, .name:active ~ .loud { scale: .94; }
+
+/* Power: a current goes along the line, the light and the circle get orange, and the circle opens until the screen is black. */
+.on .loud { scale: .94; animation: leave .4s ease .95s forwards; }
+.on :is(.quiet, .open), .on .console > :not(.name) > span { opacity: 0; transition: opacity .3s; }
+.on .lines { animation: leave .45s ease 1s forwards; }
+.on .current path { opacity: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 3px var(--light)); transition: stroke-dashoffset .95s cubic-bezier(.35, .1, .4, 1); }
+.on .current path:first-child { transition-duration: .4s; }
+.on .lamp { opacity: 1; filter: drop-shadow(0 0 2px var(--light)) drop-shadow(0 0 7px var(--light)); transition: opacity .4s ease .3s; }
+.on .aura { animation: open .75s cubic-bezier(.6, 0, .8, .5) .95s forwards; }
+.on .aura::before { opacity: 0; transition: opacity .6s ease .35s; }
+.on .aura::after { opacity: 1; transition: opacity .55s ease .35s; }
+.on .name span { color: #ffd9b3; }
+.on .name :is(span, b) { animation: leave .4s ease 1s forwards; }
+@keyframes leave { to { opacity: 0; } }
+@keyframes open { 60% { opacity: .8; } to { opacity: 0; scale: 3.4; } }
+@media (prefers-reduced-motion: reduce) {
+  .aura { animation: none; }
+  .on .console { opacity: 0; transition: opacity .25s ease .25s; }
+  .on .console * { animation: none !important; transition-duration: .2s !important; transition-delay: 0s !important; }
+}

@@ -474,18 +474,16 @@ addEventListener('resize', () => {
 async function start() {
   update('boot');
   boot.hidden = false;
-  await powerOn(boot, (on) => {
+  await powerOn(boot, cv.links.find((one) => one.label === 'LinkedIn')!.url, (on) => {
     audio.setEnabled(on);
     renderSound();
-    void audio.wake();
+    void audio.play('power');
+    return audio.wake(1500); // the animation and its sound start together, so it waits for a slow loudspeaker
   });
   if (scene && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // The animation and its sound start together, so it waits for a slow loudspeaker.
-    await audio.wake(1500);
     void audio.play('boot');
     await playBoot(boot, scene, audio.skipBoot);
   } else {
-    void audio.play('select');
     void scene?.show(null);
   }
   boot.hidden = true;
