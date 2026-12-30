@@ -1,0 +1,33 @@
+.boot {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.boot p { position: absolute; left: 0; right: 0; margin: 0; text-align: center; }
+.boot-name {
+  top: calc(var(--middle) + var(--half) * 1.02);
+  opacity: 0;
+  transition: opacity .35s;
+  line-height: 1;
+}
+.boot-name.on { opacity: 1; }
+.boot-name span, .boot-name b { display: block; text-transform: uppercase; }
+.boot-name span {
+  font-size: calc(var(--half) * .115);
+  font-weight: 500;
+  letter-spacing: .62em;
+  margin-right: -.62em;
+  color: #8d8d99;
+}
+.boot-name b {
+  margin-top: .12em;
+  font-size: calc(var(--half) * .27);
+  font-weight: 800;
+  letter-spacing: .02em;
+  transform: scaleX(1.45);
+}
+.boot-hint { bottom: max(1.25rem, env(safe-area-inset-bottom)); font-size: .75rem; color: #6d6d78; }

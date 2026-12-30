@@ -1,0 +1,85 @@
+@import "@fontsource/m-plus-1p/latin-500.css";
+@import "@fontsource/m-plus-1p/latin-800.css";
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  /* The scene script sets these two: half the width of the front face, and its centre from the top. */
+  --half: 28vh;
+  --middle: 46vh;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background: #000;
+  color: #fff;
+  font-family: "M PLUS 1p", system-ui, sans-serif;
+  font-weight: 500;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+html.js #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+html.js header h1, html.js .panel h2, .led-text {
+  position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+/* No flash of the document before the script starts. */
+html.js:not([data-state]) :is(.panel, #legend, #sound, .arrow) { visibility: hidden; }
+#boot { position: fixed; inset: 0; z-index: 10; }
+
+/* The labels are drawn on the cube. These buttons lie on top of them, for pointers, keyboards and readers. */
+#menu button, #enter { position: fixed; color: transparent; transform: translate(-50%, -50%); -webkit-tap-highlight-color: transparent; }
+#menu button:focus-visible, #enter:focus-visible { outline: none; } /* the scene makes the label brighter */
+#menu [data-section="experience"], #menu [data-section="about"] {
+  left: 50%; width: calc(var(--half) * 1.5); height: calc(var(--half) * .5);
+}
+#menu [data-section="experience"] { top: calc(var(--middle) - var(--half) * .76); }
+#menu [data-section="about"] { top: calc(var(--middle) + var(--half) * .76); }
+#menu [data-section="skills"], #menu [data-section="projects"] {
+  top: var(--middle); width: calc(var(--half) * .5); height: calc(var(--half) * 1.02);
+}
+#menu [data-section="skills"] { left: calc(50% - var(--half) * .76); }
+#menu [data-section="projects"] { left: calc(50% + var(--half) * .76); }
+#enter { left: 50%; top: var(--middle); width: calc(var(--half) * 2); height: calc(var(--half) * 2); }
+
+/* The legend at the bottom: a round key with a soft light, three dots, and its action. */
+#legend {
+  position: fixed; z-index: 4; left: 0; right: 0;
+  top: calc(var(--middle) + var(--half) * 1.36);
+  display: flex; justify-content: center; gap: clamp(.7rem, 4vw, 3.6rem);
+  pointer-events: none;
+  transition: opacity .2s;
+}
+html[data-state="screen"] #legend {
+  top: auto; bottom: 0; padding: 2.2rem 0 max(1.1rem, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #000 45%);
+}
+html[data-state="boot"] #legend, html[data-state="boot"] #sound { opacity: 0; }
+.key { display: inline-flex; align-items: center; pointer-events: auto; font-size: clamp(.8rem, min(2.6vh, 3.7vw), 1.5rem); white-space: nowrap; }
+#stick { pointer-events: none; }
+.key i {
+  display: grid; place-items: center;
+  width: 2em; height: 2em; border-radius: 50%;
+  font-style: normal; font-weight: 800; font-size: 1.1em;
+}
+.key > span::before { content: "···"; margin: 0 .55em 0 .3em; letter-spacing: .05em; }
+#back i { background: radial-gradient(circle, #c0123c 12%, rgba(192, 18, 60, .55) 40%, transparent 70%); }
+#confirm i { background: radial-gradient(circle, #0c8f63 12%, rgba(12, 143, 99, .55) 40%, transparent 70%); }
+#stick i { width: 1.3em; height: 1.3em; margin-right: .2em; background: radial-gradient(circle, #a9a9ae 0 22%, #55555b 26% 40%, #8c8c92 46% 58%, #3d3d42 70%); }
+button.key:hover i, button.key:focus-visible i { filter: brightness(1.6); }
+button.key:focus-visible { outline: none; }
+button.key:focus-visible i { box-shadow: 0 0 .9em rgba(255, 255, 255, .35); }
+
+#sound {
+  position: fixed; z-index: 4; right: max(1rem, env(safe-area-inset-right)); top: max(.9rem, env(safe-area-inset-top));
+  font-size: .75rem; color: #77777f; transition: opacity .2s;
+}
+#sound:hover, #sound:focus-visible, #sound[aria-pressed="true"] { color: #fff; }
+
+/* Without JavaScript the CV is a normal document. */
+html:not(.js) :is(#scene, #menu, #enter, #legend, #sound, .arrow) { display: none; }
+html:not(.js) header { max-width: 46rem; margin: 2rem auto 0; padding: 0 1.25rem; }
+
+/* Without WebGL there is no cube: the menu shows its own labels. */
+html.flat #menu button { position: static; display: block; width: auto; height: auto; margin: 1.2rem auto; transform: none; color: #fff; font-size: 1.5rem; font-weight: 800; }
+html.flat #menu { padding-top: 22vh; }
