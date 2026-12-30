@@ -4,7 +4,7 @@ export interface CV {
   summary: string;
   location: string;
   links: { label: string; url: string }[];
-  /** The first memory card of the Experience screen. `icon` is a name from src/cv/icons.ts, or a slug from https://simpleicons.org. */
+  /** The first memory card of the Experience screen. `icon` is a name from src/cv/pictures.ts, or a slug from https://simpleicons.org. */
   experience: { role: string; company: string; period: string; icon: string; summary: string; highlights: string[] }[];
   /**
    * The second memory card of the Experience screen: the projects at work. `name` is a short name for the skills.

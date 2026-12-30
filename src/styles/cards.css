@@ -1,46 +1,110 @@
 /* The memory cards of "Experience" and "Skills". Without JavaScript the same content is a normal list. */
 .panel.cards { --lit: #6f8bff; --tag: #9fb4ff; --across: var(--wide); --tall: 8.6vh; } /* render.ts sets --wide and --narrow: the cards in one line */
-.files svg, .picture svg { display: block; width: 1.6rem; height: 1.6rem; }
-html:not(.js) .picture, html:not(.js) .files .empty, html:not(.js) .files svg { display: none; }
+html:not(.js) .picture, html:not(.js) .files .empty, html:not(.js) .files .front { display: none; }
 html:not(.js) .files a { color: var(--tag); }
+/* Only the active card has the grid, not the full screen. */
+html.js .panel.cards::before { content: none; }
 
 /* A card is 3 tiles and 2 gaps of .17 wide. The space between two cards is .55 of a tile. */
 html.js .cards .screen { justify-content: center; width: calc(100% - 2rem); padding: 3rem 0 5.5rem; --tile-size: min(var(--tall), (100vw - 2.6rem) / (3.89 * var(--across) - .55), 4.4rem); --gap: calc(var(--tile-size) * .17); }
 html.js .cards .help { margin-bottom: 1.1rem; }
 html.js .rack { display: grid; grid-template-columns: repeat(var(--across), max-content); justify-content: center; gap: calc(var(--tile-size) * .4) calc(var(--tile-size) * .55); }
 
-/* The letter of the card, its name, and the number of files. The card without the cursor is dark. */
-html.js .card { width: calc(var(--tile-size) * 3.34); opacity: .6; transition: opacity .18s; }
-html.js .card.on { opacity: 1; }
-html.js .card h3 { display: flex; align-items: center; gap: .55em; margin: 0 0 calc(.35rem + var(--tile-size) * .16); font-size: clamp(.68rem, calc(var(--tile-size) * .24), 1rem); font-weight: 800; }
-html.js .card h3 b { font-size: 1.75em; line-height: 1; }
+/* The name of the card, and the number of files. The card without the cursor is dark. */
+html.js .card { position: relative; isolation: isolate; width: calc(var(--tile-size) * 3.34); --at: var(--at-wide); }
+html.js .card > * { opacity: .6; transition: opacity .35s; }
+html.js .card.on { z-index: 1; }
+html.js .card.on > * { opacity: 1; }
+html.js .card h3 { display: flex; align-items: center; gap: .5em; margin: 0 0 calc(.35rem + var(--tile-size) * .14); font-size: clamp(.72rem, calc(var(--tile-size) * .29), 1.2rem); font-weight: 800; }
 html.js .card h3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.js .card h3 i { margin-left: auto; min-width: 2.6em; padding: 0 .4em; border: 2px solid currentColor; font-style: normal; text-align: right; line-height: 1.35; }
+html.js .card h3 i { margin-left: auto; min-width: 2.4em; padding: 0 .4em; border: 2px solid currentColor; font-size: .82em; text-align: right; line-height: 1.35; }
 .card h3 i { font-style: normal; }
-html:not(.js) .card h3 :is(b, i) { display: none; }
+html:not(.js) .card h3 i { display: none; }
 html:not(.js) .info h4 { margin-top: 1.2rem; }
+/* The fine grid behind the active card. It goes to black at the sides. */
+html.js .card::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; inset: calc(var(--tile-size) * -.42) calc(var(--tile-size) * -.3);
+  background:
+    repeating-linear-gradient(90deg, rgba(205, 210, 225, .34) 0 1px, transparent 1px calc(var(--tile-size) * .22)),
+    repeating-linear-gradient(0deg, rgba(205, 210, 225, .34) 0 1px, transparent 1px calc(var(--tile-size) * .22));
+  --side: transparent, #000 14%, #000 86%, transparent;
+  -webkit-mask: linear-gradient(90deg, var(--side)), linear-gradient(var(--side)); -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, var(--side)) intersect, linear-gradient(var(--side));
+  opacity: 0; transition: opacity .45s;
+}
+html.js .card.on::before { opacity: 1; }
 
-html.js .files { display: grid; grid-template-columns: repeat(3, var(--tile-size)); gap: var(--gap); }
-html.js .files a, html.js .files .empty { display: block; position: relative; height: var(--tile-size); }
-html.js .files .empty { background: radial-gradient(circle at 50% 45%, #121a66, #0a0f42); opacity: .55; }
-html.js .files a {
-  display: grid; place-items: center; outline: none; -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(155deg, rgba(255, 255, 255, .16), rgba(0, 0, 20, .28)), var(--tile);
-  box-shadow: 0 0 calc(var(--tile-size) * .22) #1c2bd0, inset 0 0 0 1px rgba(255, 255, 255, .14);
-  transition: transform .13s;
+/*
+ * The slots are glass cubes. All cubes look at one eye in the middle of the screen, a little above them, so each cube shows
+ * its front, its top, and the side that is nearest to the middle: --s is 1 for the right side, and -1 for the left one.
+ */
+html.js .files {
+  display: grid; grid-template-columns: repeat(3, var(--tile-size)); gap: var(--gap);
+  perspective: calc(var(--tile-size) * 30);
+  perspective-origin: calc(var(--tile-size) * (1.945 * var(--across) - .275 - 3.89 * var(--at))) 0;
+  --s: clamp(-1, ((var(--across) - 1) / 2 - var(--at)) * 1000 + 1, 1);
 }
-html.js .files svg { width: 62%; height: 62%; filter: drop-shadow(0 1px 1px rgba(0, 0, 20, .45)); }
-html.js .files svg.dots { width: 88%; height: 88%; filter: none; }
+html.js .files li { position: relative; height: var(--tile-size); transform-style: preserve-3d; }
+html.js .files li:has([aria-current]) { z-index: 1; }
+html.js .cube {
+  --edge: calc(var(--tile-size) * .78); --glass: 58, 84, 255; --rim: 150, 170, 255;
+  display: block; position: absolute; inset: calc(var(--tile-size) * .11); outline: none; -webkit-tap-highlight-color: transparent;
+  transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(calc(var(--s) * -6deg)); transition: transform .16s;
+}
+html.js .cube::before, html.js .cube::after, html.js .front { content: ""; position: absolute; inset: 0; }
+html.js .cube::before { /* the side */
+  transform: rotateY(calc(var(--s) * 90deg)) translateZ(calc(var(--edge) / 2));
+  background: linear-gradient(rgba(var(--rim), .75), rgba(var(--glass), .5) 40%, rgba(var(--glass), .32)), #070b34;
+  box-shadow: inset 0 0 0 1px rgba(var(--rim), .55);
+}
+html.js .cube::after { /* the top */
+  transform: rotateX(90deg) translateZ(calc(var(--edge) / 2));
+  background: linear-gradient(rgba(var(--rim), .55), rgba(var(--rim), .95)), #0b1250;
+  box-shadow: inset 0 0 0 1px rgba(var(--rim), .8);
+}
+html.js .front {
+  display: grid; place-items: center; transform: translateZ(calc(var(--edge) / 2));
+  background: linear-gradient(150deg, rgba(var(--rim), .8), rgba(var(--glass), .62) 35%, rgba(var(--glass), .4)), #070b34;
+  box-shadow: inset 0 0 0 1px rgba(var(--rim), .75), 0 0 calc(var(--tile-size) * .2) rgba(40, 60, 230, .55);
+}
+html.js .empty .cube { --glass: 14, 40, 150; --rim: 32, 66, 190; transform: scale3d(.72, .72, .72) rotateX(-9deg) rotateY(calc(var(--s) * -6deg)); opacity: .62; }
 html.js .files a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* The cursor: the picture comes to the front in a bright frame, and it swings a little. */
-html.js .files a[aria-current] {
-  z-index: 1; transform: scale(1.24) rotate(-4deg);
-  box-shadow: 0 0 0 calc(var(--tile-size) * .055) #dff6ff, 0 0 0 calc(var(--tile-size) * .085) #37b8ff, 0 0 calc(var(--tile-size) * .5) #4aa8ff;
-  animation: swing 1.7s ease-in-out infinite;
+/* The cursor: a larger cube of light glass, which turns a little. */
+html.js .cube[aria-current] {
+  --glass: 120, 205, 255; --rim: 226, 250, 255;
+  transform: scale3d(1.3, 1.3, 1.3) rotateX(-7deg) rotateY(calc(var(--s) * 3deg)); animation: look 2.6s ease-in-out infinite;
 }
-@keyframes swing { 50% { transform: scale(1.28) rotate(4deg); } }
+html.js .cube[aria-current] .front { box-shadow: inset 0 0 0 1px #fff, 0 0 calc(var(--tile-size) * .5) #4aa8ff; }
+@keyframes look { 50% { transform: scale3d(1.3, 1.3, 1.3) rotateX(-15deg) rotateY(calc(var(--s) * -18deg)); } }
 html.js .arriving .files a { animation: arrive .72s cubic-bezier(.16, .8, .3, 1) var(--wait) both; }
-@keyframes arrive { from { opacity: 0; transform: translate(var(--from)) rotate(260deg) scale(.25); } 25% { opacity: 1; } }
+@keyframes arrive { from { opacity: 0; transform: translate(var(--from)) rotateZ(260deg) scale3d(.25, .25, .25); } 25% { opacity: 1; } }
+
+/* The pictures move as short GIFs, with 8 frames for each second. The small ones have real frames. */
+html.js .art { display: grid; place-items: center; overflow: hidden; width: 84%; aspect-ratio: 1; background-color: var(--tile); }
+html.js .front .art { box-shadow: 0 0 0 1px rgba(0, 0, 30, .35); }
+html.js .art.dots {
+  background-size: calc(var(--frames) * 100%) 100%; background-repeat: no-repeat; image-rendering: pixelated;
+  animation: frames calc(var(--frames) * .125s) steps(var(--frames)) calc(var(--late, 0) * -.31s) infinite;
+}
+@keyframes frames { to { background-position-x: calc(100% * var(--frames) / (var(--frames) - 1)); } }
+.art svg { display: block; width: 74%; height: 74%; }
+html.js .art svg { --beat: 1.6s; --hold: step-end; animation: var(--move) var(--beat) var(--hold) calc(var(--late, 0) * -.31s) infinite; }
+.spin { --move: spin; --beat: 3s; } .sway { --move: sway; } .bob { --move: bob; } .hop { --move: hop; --beat: 2s; } .flip { --move: flip; --beat: 2.4s; }
+.pulse { --move: pulse; --beat: 1.4s; } .blink { --move: blink; --beat: 2s; } .ring { --move: ring; --beat: 2s; } .drift { --move: drift; --beat: 2.2s; }
+.orbit { --move: orbit; } .fly { --move: fly; --beat: 3s; } .flicker { --move: flicker; --beat: 1s; } .rise { --move: rise; --beat: 3s; }
+@keyframes spin { 0% { rotate: 0deg; } 8.3% { rotate: 30deg; } 16.6% { rotate: 60deg; } 25% { rotate: 90deg; } 33.3% { rotate: 120deg; } 41.6% { rotate: 150deg; } 50% { rotate: 180deg; } 58.3% { rotate: 210deg; } 66.6% { rotate: 240deg; } 75% { rotate: 270deg; } 83.3% { rotate: 300deg; } 91.6% { rotate: 330deg; } }
+@keyframes sway { 0%, 50% { rotate: 0deg; } 12.5%, 37.5% { rotate: 8deg; } 25% { rotate: 13deg; } 62.5%, 87.5% { rotate: -8deg; } 75% { rotate: -13deg; } }
+@keyframes bob { 0%, 50% { translate: 0; } 12.5%, 37.5% { translate: 0 -5%; } 25% { translate: 0 -9%; } 62.5%, 87.5% { translate: 0 5%; } 75% { translate: 0 8%; } }
+@keyframes hop { 0% { translate: 0; scale: 1; } 55% { translate: 0 6%; scale: 1.12 .86; } 62% { translate: 0 -8%; scale: .94 1.08; } 68% { translate: 0 -16%; scale: 1; } 75% { translate: 0 -8%; } 81% { translate: 0 6%; scale: 1.1 .88; } 88% { translate: 0; scale: 1; } }
+@keyframes flip { 0% { scale: 1; } 60% { scale: .72 1; } 66% { scale: .3 1; } 72% { scale: .06 1; } 78% { scale: .3 1; } 84% { scale: .72 1; } 90% { scale: 1; } }
+@keyframes pulse { 0% { scale: 1; } 40% { scale: 1.08; } 50% { scale: 1.18; } 60% { scale: 1.24; } 70% { scale: 1.12; } 80% { scale: .95; } 90% { scale: 1; } }
+@keyframes blink { 0% { opacity: 1; } 50% { opacity: .45; } 58% { opacity: .15; } 66% { opacity: .45; } 74% { opacity: 1; } 82% { opacity: .3; } 90% { opacity: 1; } }
+@keyframes ring { 0% { rotate: 0deg; } 50% { rotate: 14deg; } 57% { rotate: -14deg; } 64% { rotate: 11deg; } 71% { rotate: -11deg; } 78% { rotate: 6deg; } 85% { rotate: -6deg; } 92% { rotate: 0deg; } }
+@keyframes drift { 0%, 50% { translate: 0; } 12.5%, 37.5% { translate: 7% 0; } 25% { translate: 12% 0; } 62.5%, 87.5% { translate: -7% 0; } 75% { translate: -12% 0; } }
+@keyframes orbit { 0% { translate: 0 -10%; } 12.5% { translate: 7% -7%; } 25% { translate: 10% 0; } 37.5% { translate: 7% 7%; } 50% { translate: 0 10%; } 62.5% { translate: -7% 7%; } 75% { translate: -10% 0; } 87.5% { translate: -7% -7%; } }
+@keyframes fly { 0% { translate: 0; } 64% { translate: -8% 0; } 70% { translate: 20% 0; } 75% { translate: 70% 0; } 80% { translate: -80% 0; } 85% { translate: -30% 0; } 90% { translate: 6% 0; } 95% { translate: 0; } }
+@keyframes flicker { 0% { scale: 1; opacity: 1; } 15% { scale: .97 1.07; opacity: .85; } 30% { scale: 1.04 .95; opacity: 1; } 48% { scale: .95 1.1; } 62% { scale: 1.02 1; opacity: .8; } 80% { scale: .98 1.05; opacity: 1; } }
+@keyframes rise { 0% { translate: 0; } 64% { translate: 0 8%; } 70% { translate: 0 -20%; } 75% { translate: 0 -70%; } 80% { translate: 0 80%; } 85% { translate: 0 30%; } 90% { translate: 0 -6%; } 95% { translate: 0; } }
 
 /* The band with the details. All details share one place, so the cards never move. */
 html.js .info { display: grid; width: 100%; max-width: 62rem; margin-top: 1.5rem; text-align: left; }
@@ -60,10 +124,10 @@ html.js .info article.on { visibility: visible; }
 .info .stack { color: #aeb6f5; }
 html.js .picture {
   grid-row: 1 / 3; display: grid; place-items: center; width: 3.7rem; height: 3.7rem;
-  background: linear-gradient(155deg, rgba(255, 255, 255, .16), rgba(0, 0, 20, .28)), var(--tile); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
+  background: var(--tile); box-shadow: 0 0 0 1px rgba(200, 215, 255, .55);
 }
-html.js .picture svg { width: 66%; height: 66%; }
-html.js .picture svg.dots { width: 88%; height: 88%; }
+html.js .picture .art { width: 100%; }
+html.js .info article:not(.on) .art.dots, html.js .info article:not(.on) .art svg { animation: none; }
 .info h4 { font-size: 1.15rem; font-weight: 800; }
 html.js .info h4 { align-self: end; text-shadow: 1px 1px 0 #0a0840; line-height: 1.25; }
 .info .line { color: #d9dcff; }
@@ -91,17 +155,19 @@ html.js .info li::before { content: ""; position: absolute; left: 0; top: .55em;
 }
 @media (max-width: 56rem) {
   .panel.cards { --across: var(--narrow); --tall: 5vh; }
+  html.js .card { --at: var(--at-narrow); }
   /* The band gets the height of its own text, so the cards must not move: they start at the top. */
   html.js .cards .screen { justify-content: flex-start; }
   html.js .info article:not(.on) { display: none; }
 }
 @media (max-width: 40rem) {
-  html.js .card h3 i { display: none; } /* no room for the number */
+  html.js .card h3 i { min-width: 0; padding: 0 .3em; }
   html.js .info h4 { font-size: 1.02rem; }
   html.js .info .line, html.js .info .more { font-size: .87rem; }
   html.js .picture { width: 3rem; height: 3rem; }
   html.js .info article { padding: .65rem .75rem .75rem; column-gap: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.js .files a, html.js .files a[aria-current], html.js .arriving .files a { animation: none; }
+  html.js .cube, html.js .cube[aria-current], html.js .arriving .files a, html.js .art.dots, html.js .art svg { animation: none; }
+  html.js .card::before, html.js .card > * { transition: none; }
 }

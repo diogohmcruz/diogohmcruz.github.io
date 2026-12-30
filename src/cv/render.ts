@@ -32,34 +32,33 @@ interface Card {
   files: File[];
 }
 const COLUMNS = 3;
-/** The memory cards of a section, A, B, C...: a grid of pictures for each one, and below them the details of the selected file. */
+/** The memory cards of a section: a grid of cubes with pictures for each one, and below them the details of the selected file. */
 function cards(id: SectionId, heading: string, help: string, all: Card[]): string {
   const rows = Math.max(2, ...all.map((card) => Math.ceil(card.files.length / COLUMNS)));
-  const letter = (card: number) => String.fromCharCode(65 + card);
-  const anchor = (card: number, file: number) => `${id}-${letter(card).toLowerCase()}${file + 1}`;
+  const anchor = (card: number, file: number) => `${id}-${all[card].name.toLowerCase().replace(/\W+/g, '-')}-${file + 1}`;
+  // Narrow screens show the cards in two lines.
+  const narrow = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
   const grids = all.map(({ name, files }, c) => {
     const tiles = files.map((file, i) => {
-      const { svg, tile } = icon(file.icon);
-      return `<li><a href="#${anchor(c, i)}" style="--tile:${tile}">${svg}<span>${esc(file.title)}</span></a></li>`;
+      const { art, tile } = icon(file.icon);
+      return `<li><a class="cube" href="#${anchor(c, i)}" style="--tile:${tile};--late:${(i * 5 + c * 3) % 8}"><b class="front">${art}</b><span>${esc(file.title)}</span></a></li>`;
     });
-    const empty = '<li class="empty" aria-hidden="true"></li>'.repeat(rows * COLUMNS - files.length);
+    const empty = '<li class="empty" aria-hidden="true"><b class="cube"><b class="front"></b></b></li>'.repeat(rows * COLUMNS - files.length);
     return (
-      `<section class="card"><h3><b aria-hidden="true">${letter(c)}</b><span>${esc(name)}</span><i aria-hidden="true">${files.length}</i></h3>` +
+      `<section class="card" style="--at-wide:${c};--at-narrow:${c % narrow}"><h3><span>${esc(name)}</span><i aria-hidden="true">${files.length}</i></h3>` +
       `<ul class="files">${tiles.join('')}${empty}</ul></section>`
     );
   });
   const details = all.flatMap(({ files }, c) =>
     files.map((file, i) => {
-      const { svg, tile } = icon(file.icon);
+      const { art, tile } = icon(file.icon);
       return (
-        `<article id="${anchor(c, i)}"><div class="picture" style="--tile:${tile}">${svg}</div>` +
+        `<article id="${anchor(c, i)}"><div class="picture" style="--tile:${tile}">${art}</div>` +
         `<h4>${esc(file.title)}</h4><p class="line"><b>${esc(file.box)}</b> ${esc(file.line)}</p>` +
         `${file.more && `<div class="more">${file.more}</div>`}</article>`
       );
     }),
   );
-  // Narrow screens show the cards in two lines.
-  const narrow = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
   return panel(
     id,
     heading,

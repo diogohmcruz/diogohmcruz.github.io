@@ -34,7 +34,7 @@ The site and the PDF both use this data.
 Each job, record and skill has an `icon`. It is one of these:
 
 - a slug from <https://simpleicons.org>, for example `apachekafka`
-- a name from `PICTURES` in `src/cv/icons.ts`, for the small dot pictures
+- a name from `PICTURES` in `src/cv/pictures.ts`, for the small dot pictures. `MOTION` in the same file makes the frames
 
 The build stops with a message if an icon does not exist. The logos are trademarks of their owners.
 

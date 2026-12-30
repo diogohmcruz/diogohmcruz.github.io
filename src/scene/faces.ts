@@ -57,7 +57,7 @@ export const faceTexture = (title: string, face: Face) =>
     });
   });
 
-/** Memory cards seen through the glass, each with its letter and its name. More than two cards go in two lines. */
+/** Memory cards seen through the glass, each with its slots and its name. More than two cards go in two lines. */
 function rack(g: CanvasRenderingContext2D, names: string[]) {
   const lines = names.length > 2 ? 2 : 1;
   const columns = Math.ceil(names.length / lines);
@@ -77,7 +77,16 @@ function rack(g: CanvasRenderingContext2D, names: string[]) {
     g.strokeStyle = 'rgba(235, 235, 250, .55)';
     g.lineWidth = 5;
     g.strokeRect(x, y, width, height);
-    write(g, String.fromCharCode(65 + i), x + width / 2, y + height / 2 + 28, 140, width);
+    // Three by two slots, as on the screen behind this face.
+    const slot = Math.min((width - 28) / 4, (height - 60) / 3);
+    for (let n = 0; n < 6; n++) {
+      const left = x + width / 2 + ((n % 3) - 1.5) * slot * 1.2 + slot * 0.1;
+      const top = y + 23 + height / 2 + (n < 3 ? -1.1 : 0.1) * slot;
+      g.fillStyle = 'rgba(200, 210, 255, .5)';
+      g.fillRect(left, top, slot, slot);
+      g.fillStyle = 'rgba(30, 40, 130, .45)';
+      g.fillRect(left + slot * 0.12, top + slot * 0.12, slot * 0.76, slot * 0.76);
+    }
     write(g, name, x + width / 2, y + height + 50, 56, width + gap * 0.6);
   });
 }

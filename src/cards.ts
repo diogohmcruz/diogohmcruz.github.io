@@ -52,6 +52,17 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
     file.link.addEventListener('focus', () => select(file));
     file.link.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && select(file));
   }
+  // The pointer can be on a card but not on a file: the nearest file gets the cursor.
+  for (const card of cards) {
+    card.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'mouse' || card === current.card) return;
+      const distance = ({ link }: (typeof files)[number]) => {
+        const box = link.parentElement!.getBoundingClientRect();
+        return Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+      };
+      select(files.filter((file) => file.card === card).sort((a, b) => distance(a) - distance(b))[0]);
+    });
+  }
   panel.querySelector('.info')!.setAttribute('aria-live', 'polite');
   select(current, false);
 
