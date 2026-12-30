@@ -40,10 +40,10 @@ export const TITLES: Record<SectionId, string> = {
 };
 /** A label on each edge of the menu face: x, y, and its turn. */
 const LABELS: Record<SectionId, [number, number, number]> = {
-  experience: [0, 0.735, 0],
-  about: [0, -0.735, 0],
-  skills: [-0.745, 0, Math.PI / 2],
-  projects: [0.745, 0, -Math.PI / 2],
+  experience: [0, 0.71, 0],
+  about: [0, -0.71, 0],
+  skills: [-0.715, 0, Math.PI / 2],
+  projects: [0.715, 0, -Math.PI / 2],
 };
 /**
  * The views of the boot mark, as pitch and yaw: the corner view with three equal faces, the D, the C, and a last
@@ -78,10 +78,7 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
   root.add(cube);
   scene.add(root);
 
-  // Few segments and flat normals: each edge gets crisp bevels, not a round corner.
-  const rounded = new RoundedBoxGeometry(2, 2, 2, 2, RADIUS);
-  const shell = rounded.index ? rounded.toNonIndexed() : rounded;
-  shell.computeVertexNormals();
+  const shell = new RoundedBoxGeometry(2, 2, 2, 6, RADIUS);
   const glass = glassMaterial();
   const body = new Mesh(shell, glass);
   body.renderOrder = 0;
@@ -98,7 +95,7 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
   mark.fade(0);
   root.add(mark.group);
 
-  const square = new PlaneGeometry(1.66, 1.66);
+  const square = new PlaneGeometry(1.6, 1.6);
   const strip = new PlaneGeometry(1.24, 0.31);
   const surface = () => new MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, opacity: 0 });
   const labels = {} as Record<SectionId, Mesh<PlaneGeometry, MeshBasicMaterial>>;
@@ -193,7 +190,9 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
     glass.uniforms.time.value = time;
     glass.uniforms.eye.value.copy(eye.copy(camera.position).applyMatrix4(inverse.copy(body.matrixWorld).invert()));
     glass.uniforms.toWorld.value.setFromMatrix4(inverse.makeRotationFromQuaternion(cube.quaternion));
-    tiles.update(still ? 0 : now, gather, burst);
+    // The blocks do not turn with the cube, so the shader needs the way from one to the other.
+    glass.uniforms.toBlocks.value.setFromMatrix4(inverse.makeRotationFromQuaternion(rotation));
+    tiles.update(still ? 0 : now, gather, burst, glass.uniforms.blocks.value, glass.uniforms.tint.value);
     for (const id of IDS) {
       glow[id] = lerp(glow[id], bright && bright !== id ? 0.45 : 1, still ? 1 : 0.2);
       labels[id].material.opacity = labelAlpha * cubeAlpha * glow[id];

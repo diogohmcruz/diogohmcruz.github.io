@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import { BoxGeometry, Color, type DataTexture, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, Vector3 } from 'three';
 import type { SectionId } from '../types';
 
 /** Two shapes for each section. The blocks travel from one to the other. All shapes are original. */
@@ -102,9 +102,13 @@ export function createTiles() {
       material.uniforms.tint.value.set(COLORS[id]).convertLinearToSRGB();
     },
     /** gather: 0 is a loose cloud, 1 is the shape. burst: 0 to 1 when the blocks fly apart. */
-    update(clock: number, gather: number, burst: number) {
+    update(clock: number, gather: number, burst: number, picture: DataTexture, tint: Color) {
       mesh.visible = gather > 0.01 && burst < 1;
+      tint.copy(material.uniforms.tint.value).multiplyScalar(mesh.visible ? gather * (1 - burst) : 0);
       if (!mesh.visible) return;
+      const dots = picture.image.data as Uint8Array;
+      const side = picture.image.width;
+      dots.fill(0);
       material.uniforms.fade.value = Math.min(1, gather * 1.6) * (1 - burst);
       const [first, second] = shapes[section];
       const phase = (clock / HOLD) % 2;
@@ -123,8 +127,14 @@ export function createTiles() {
         turn.setFromAxisAngle(axis, (1 - g) * 4 + lift * Math.PI + burst * 3);
         size.setScalar(0.4 + 0.6 * g);
         mesh.setMatrixAt(i, matrix.compose(position, turn, size));
+        // The same block in the small picture that the glass mirrors: 2 x 2 dots.
+        const x = Math.round((position.x * 0.5 + 0.5) * side - 1);
+        const y = Math.round((position.y * 0.5 + 0.5) * side - 1);
+        if (x < 0 || y < 0 || x > side - 2 || y > side - 2) continue;
+        for (const at of [y * side + x, y * side + x + 1, (y + 1) * side + x, (y + 1) * side + x + 1]) dots[at] = 255;
       }
       mesh.instanceMatrix.needsUpdate = true;
+      picture.needsUpdate = true;
     },
     dispose() {
       geometry.dispose();
