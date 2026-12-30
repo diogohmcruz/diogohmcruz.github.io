@@ -61,4 +61,7 @@ The site and the PDF are public. Add only contact details that everybody can see
 
 The site is then at <https://diogohmcruz.github.io>.
 
+`public/share.png` is the picture that LinkedIn and other apps show for a link to the site. It has the name and the job
+title, so make it again if one of them changes. Its text is in the `og:` tags of `index.html`.
+
 A push does not publish the site. To publish a change, run the workflow again.
