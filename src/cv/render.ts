@@ -42,9 +42,9 @@ function cards(id: SectionId, heading: string, help: string, all: Card[]): strin
   const narrow = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
   const grids = all.map(({ name, files }, c) => {
     const tiles = files.map((file, i) => {
-      return `<li><a class="cube" href="#${anchor(c, i)}" style="--late:${(i * 5 + c * 3) % 8}"><b class="front">${icon(file.icon)}</b><span>${esc(file.title)}</span></a></li>`;
+      return `<li><a class="cube" href="#${anchor(c, i)}" style="--late:${(i * 5 + c * 3) % 8}"><i class="far"></i><b class="front">${icon(file.icon)}</b><span>${esc(file.title)}</span></a></li>`;
     });
-    const empty = '<li class="empty" aria-hidden="true"><b class="cube"><b class="front"></b></b></li>'.repeat(rows * COLUMNS - files.length);
+    const empty = '<li class="empty" aria-hidden="true"><b class="cube"><i class="far"></i><b class="front"></b></b></li>'.repeat(rows * COLUMNS - files.length);
     return (
       `<section class="card" style="--at-wide:${c};--at-narrow:${c % narrow}"><h3><span>${esc(name)}</span><i aria-hidden="true">${files.length}</i></h3>` +
       `<ul class="files">${tiles.join('')}${empty}</ul></section>`

@@ -2,7 +2,7 @@
 // owners and only name the technology here.
 import * as brands from 'simple-icons';
 import type { Scene } from './scenes.ts';
-import { TAU, clamp, ease, mix, rgb, solid, type Point, type Solid } from './shapes.ts';
+import { TAU, all, clamp, ease, mix, rgb, solid, type Point, type Shape, type Solid } from './shapes.ts';
 
 /** How each logo moves. A logo that is not in this list swings. */
 type Motion = 'swing' | 'turn' | 'wheel' | 'hop' | 'beat' | 'shake' | 'float';
@@ -162,22 +162,30 @@ export function logo(slug: string): (Scene & { source: string }) | undefined {
   if (!brand) return undefined;
   const bright = light(brand.hex);
   const tile = bright < 0.03 ? '#39406e' : `#${brand.hex}`;
-  const front = rgb(bright > 0.6 ? '#1b1e3d' : '#f6f7ff');
-  const side = mix(rgb(tile), front, 0.45);
+  const white = rgb('#f6f7ff');
+  const navy = rgb('#1b1e3d');
   const motion = MOTION[slug] ?? 'swing';
   const { frames, hold, move } = MOVES[motion];
-  let body: Solid | undefined;
-  const build = () => {
-    const flat = plate(brand.path);
-    const half = 0.15;
-    const round = 0.022;
-    // A logo that turns shows its back. The back is a second logo, so people can always read it.
-    const back = motion === 'turn';
-    return solid((x, y, z) => {
-      const a = (back ? (Math.abs(z) < 0.03 ? Math.min(flat(x, y), flat(-x, y)) : flat(z < 0 ? -x : x, y)) : flat(x, y)) + round;
-      const b = Math.abs(z) - half + round;
-      return (Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - round) * (back ? 0.7 : 0.95);
-    }, (_, __, z) => (Math.abs(z) > half - 0.03 ? front : side), { gloss: 0.75, glow: 0.05 });
+  // A logo that turns shows its back. The back is a second logo, so people can always read it.
+  const back = motion === 'turn';
+  const flat = lazy(() => plate(brand.path));
+  const slab = (grow: number, half: number, round: number): Shape => (x, y, z) => {
+    const shape = flat();
+    const a = (back ? (Math.abs(z) < 0.03 ? Math.min(shape(x, y), shape(-x, y)) : shape(z < 0 ? -x : x, y)) : shape(x, y)) - grow + round;
+    const b = Math.abs(z) - half + round;
+    return (Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - round) * (back ? 0.7 : 0.95);
   };
-  return { tile, frames, hold, tilt: 0.16, draw: (t) => move((body ??= build()), t), source: brand.path + tile + motion };
+  // In the glass cube there is no wall, so the logo has its own colour and a border. Dark logos become white.
+  const [face, border] = bright < 0.03 ? [white, rgb('#39406e')] : bright > 0.6 ? [rgb(tile), navy] : [rgb(tile), white];
+  const color = lazy(() => all(solid(slab(0.06, 0.09, 0.03), border, { gloss: 0.7, glow: 0.05 }), solid(slab(0, 0.16, 0.02), face, { gloss: 0.7, glow: 0.12 })));
+  // The banner has a wall in the colour of the logo.
+  const front = bright > 0.6 ? navy : white;
+  const side = mix(rgb(tile), front, 0.45);
+  const plain = lazy(() => solid(slab(0, 0.15, 0.022), (_, __, z) => (Math.abs(z) > 0.12 ? front : side), { gloss: 0.75, glow: 0.05 }));
+  return { tile, frames, hold, tilt: 0.16, draw: (t) => move(color(), t), wide: (t) => move(plain(), t), source: brand.path + tile + motion };
+}
+/** Make a value one time, when something needs it. */
+function lazy<T>(make: () => T): () => T {
+  let value: T | undefined;
+  return () => (value ??= make());
 }

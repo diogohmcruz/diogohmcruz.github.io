@@ -6,7 +6,7 @@ import {
 } from './shapes.ts';
 
 export interface Scene {
-  /** The colour of the wall behind the picture. */
+  /** The colour of the wall in the banner. The picture in the cube has no wall. */
   tile: string;
   /** The number of different frames, 10 for each second. */
   frames: number;
@@ -14,6 +14,8 @@ export interface Scene {
   hold?: number;
   tilt?: number;
   draw(t: number): Solid;
+  /** A different solid for the banner. */
+  wide?(t: number): Solid;
 }
 
 const WHITE = rgb('#f3f5ff');
@@ -55,7 +57,7 @@ const LETTERS: Record<string, Point[]> = {
   s: [[0.17, 0.17], [0, 0.23], [-0.16, 0.12], [0.14, -0.06], [0.1, -0.2], [-0.05, -0.23], [-0.19, -0.17]],
 };
 const word = (points: Point[], width: number, half: number) => sheet(line(points, width), half, 0.03);
-/** Four white blocks in the sky, or a fluffy cloud. */
+/** A soft cloud. */
 const puffs = (k = 1) => melt(0.16, shift(ball(0.4 * k), 0.02, 0.14), shift(ball(0.3), -0.42, -0.06), shift(ball(0.29), 0.45, -0.05), shift(ball(0.24), 0.12, -0.12, 0.2), shift(ball(0.22), -0.18, -0.16, 0.12));
 
 function medal(t: number, ribbon: Color, sign: Solid): Solid {
@@ -84,7 +86,235 @@ const person = (color: Color) =>
     solid(lathe(polygon([[0, 0.14], [0.1, 0.12], [0.2, -0.05], [0.29, -0.42], [0.27, -0.5], [0, -0.5]]), 0.03), color),
   );
 
+/** A small car that drives to the right. `open` lifts the bonnet, and shows the engine. */
+function car(t: number, color: Color, open = 0): Solid {
+  const wheel = (x: number, z: number, lean = 0) =>
+    solid(disc(0.21, 0.09, 0.03), (px, py) => (Math.hypot(px, py) > 0.13 ? DARK : Math.abs(px * py) < 0.0016 ? INK : SILVER), PLASTIC).z(-t * TAU * 0.25).x(lean).at(x, -0.34, z);
+  const cabin = sheet(polygon([[-0.5, 0], [-0.36, 0.36], [0.16, 0.36], [0.44, 0]]), 0.34, 0.07);
+  const jump = bump((t * 2) % 1, 0, 1) * 0.03;
+  const scratch = line([[-0.36, -0.02], [-0.22, -0.1], [-0.24, -0.02], [-0.06, -0.12]], 0.022);
+  return all(
+    solid(melt(0.06, shift(box(0.88, 0.19, 0.42, 0.13), 0, -0.13), shift(cabin, -0.06, 0)), (x, y, z) => {
+      const side = y > 0.07 && y < 0.28 && x > -0.44 && x < 0.24 && Math.abs(x + 0.09) > 0.035;
+      const front = y > 0.07 && y < 0.29 && Math.abs(z) < 0.27;
+      if (open && y > 0.02 && x > 0.42 && x < 0.8 && Math.abs(z) < 0.32) return DARK;
+      if (open && z > 0.2 && scratch(x, y) < 0) return DARK;
+      return side || front ? rgb('#16264d') : color;
+    }, { gloss: 0.85 }).at(0, jump),
+    solid(join(shift(egg(0.05, 0.09, 0.1), 0.87, -0.1, 0.26), shift(egg(0.05, 0.09, 0.1), 0.87, -0.1, -0.26)), YELLOW, glow(0.6)).at(0, jump),
+    solid(shift(box(0.05, 0.05, 0.38), 0.87, -0.26), SILVER, METAL).at(0, jump),
+    ...(open ? [solid(shift(box(0.22, 0.025, 0.36, 0.02), 0.22, 0), color, { gloss: 0.85 }).z(open).at(0.4, 0.07 + jump), solid(box(0.14, 0.07, 0.2, 0.03), SILVER, METAL).at(0.62, 0.05 + jump)] : []),
+    wheel(-0.5, 0.38), wheel(0.5, 0.38, open ? 0.35 : 0), wheel(-0.5, -0.38), wheel(0.5, -0.38),
+  );
+}
+/** Smoke that goes up from one place. */
+const smoke = (t: number, x: number, y: number, z: number) =>
+  [0, 1, 2, 3].map((i) => {
+    const up = (t + i / 4) % 1;
+    return solid(ball((0.07 + 0.13 * up) * clamp((1 - up) * 4)), mix(rgb('#6d7288'), WHITE, 0.25 + up * 0.5), MATTE).at(x + Math.sin(up * 5 + i * 2) * 0.07 - up * 0.12, y + up * 0.72, z);
+  });
+/** The road sign for danger. */
+function danger(on: number): Solid {
+  const three = (r: number) => polygon([90, 210, 330].map((a): Point => [Math.cos((a * TAU) / 360) * r, Math.sin((a * TAU) / 360) * r]));
+  return all(
+    solid((x, y, z) => sheet(three(0.8), 0.09, 0.02)(x, y, z) - 0.13, RED, { gloss: 0.7, glow: on * 0.4 }),
+    solid((x, y, z) => sheet(three(0.52), 0.15, 0.02)(x, y, z) - 0.1, YELLOW, { gloss: 0.7, glow: 0.1 + on * 0.4 }),
+    solid(join(rod([0, 0.26, 0], [0, -0.06, 0], 0.11, 0.07), shift(ball(0.1), 0, -0.28)), DARK, PLASTIC).at(0, 0, 0.26),
+  );
+}
+
+/** A paintbrush. Its point is at 0, and its handle goes up to the left. */
+const brush = (paint: Color) =>
+  all(
+    solid(rod([0, -0.02, 0], [0.13, 0.22, 0.02], 0.02, 0.1), (_, y) => mix(paint, rgb('#7a4a22'), ease(y, 0.08, 0.2)), PLASTIC),
+    solid(rod([0.15, 0.26, 0.02], [0.25, 0.46, 0.03], 0.1, 0.085), SILVER, METAL),
+    solid(rod([0.26, 0.48, 0.03], [0.72, 1.36, 0.06], 0.08, 0.04), RED, { gloss: 0.8 }),
+  ).y(Math.PI - 0.4);
+
+/** A soldier with alien armour on a round base: a smooth helmet with one lens at its side, and one large square shoulder plate. */
+function warrior(): Solid {
+  const armour = rgb('#e8892c');
+  const cloth = rgb('#3b2c2a');
+  const gun = rgb('#3a4152');
+  const plate = { gloss: 0.45 };
+  const leg = (side: number) =>
+    all(
+      solid(join(rod([side * 0.15, -0.34, 0], [side * 0.27, -0.56, 0.08], 0.11, 0.09), rod([side * 0.27, -0.56, 0.08], [side * 0.3, -0.76, -0.02], 0.085, 0.07)), cloth, MATTE),
+      solid(box(0.12, 0.13, 0.06, 0.03), armour, plate).x(-0.25).z(side * 0.3).at(side * 0.22, -0.42, 0.13),
+      solid(box(0.085, 0.07, 0.05, 0.02), armour, plate).at(side * 0.29, -0.58, 0.18),
+      solid(egg(0.1, 0.06, 0.15), rgb('#5a7196')).at(side * 0.31, -0.8, 0.06),
+    );
+  const helmet = all(
+    solid(melt(0.1, egg(0.29, 0.27, 0.33), shift(box(0.19, 0.17, 0.14, 0.05), 0, -0.08, 0.2)), armour, plate),
+    solid(box(0.1, 0.12, 0.03, 0.02), DARK, PLASTIC).at(0.075, -0.05, 0.335),
+    solid(join(shift(ball(0.052), 0.075, 0, 0.36), shift(ball(0.036), 0.075, -0.1, 0.36)), rgb('#ff2a1a'), glow(1.6)),
+    solid(tube(0.09, 0.05, 0.02), armour, plate).z(Math.PI / 2).at(-0.29, -0.06),
+    solid(box(0.03, 0.2, 0.06, 0.02), armour, plate).x(-0.3).at(-0.31, 0.16, -0.06),
+    solid(box(0.03, 0.1, 0.012, 0.005), WHITE).x(-0.7).at(-0.1, 0.2, 0.2),
+  );
+  return all(
+    solid(tube(0.6, 0.07, 0.03), rgb('#6b4a2f'), MATTE).at(0, -0.93),
+    solid(tube(0.54, 0.03, 0.02), rgb('#b59a62'), MATTE).at(0, -0.86),
+    leg(-1), leg(1),
+    solid(melt(0.08, shift(egg(0.25, 0.26, 0.17), 0, -0.02), shift(egg(0.21, 0.14, 0.15), 0, -0.28)), cloth, MATTE),
+    solid(box(0.27, 0.2, 0.12, 0.07), armour, plate).at(0, 0.03, 0.11),
+    solid(disc(0.1, 0.03, 0.015), WHITE).at(-0.06, 0.03, 0.23),
+    helmet.size(1.12).y(0.3).at(0, 0.5, 0.05),
+    solid(join(rod([-0.3, 0.1, 0], [-0.4, -0.16, 0.16], 0.085), rod([-0.4, -0.16, 0.16], [-0.14, -0.2, 0.38], 0.075)), cloth, MATTE),
+    solid(join(rod([0.34, 0.06, 0.05], [0.4, -0.16, 0.24], 0.085), rod([0.4, -0.16, 0.24], [0.28, -0.2, 0.42], 0.075)), cloth, MATTE),
+    solid(box(0.13, 0.12, 0.13, 0.04), armour, plate).z(0.35).at(-0.36, 0.12, 0.02),
+    all(solid(box(0.21, 0.29, 0.05, 0.03), armour, plate), solid(disc(0.1, 0.03, 0.01), WHITE).at(0, 0.05, 0.04)).y(0.55).z(0.32).at(0.44, 0.1, 0.17),
+    all(
+      solid(box(0.46, 0.06, 0.05, 0.02), gun, PLASTIC),
+      solid(box(0.24, 0.105, 0.085, 0.03), armour, plate).at(0.36, 0.02),
+      solid(shift(tube(0.05, 0.06), 0, 0.64), gun, METAL).z(-Math.PI / 2),
+      solid(ball(0.05), rgb('#7fe9ff'), glow(0.9)).at(0.34, 0.02, 0.09),
+    ).z(0.08).at(0.06, -0.24, 0.46),
+  );
+}
+
+// --- Wooden pieces of a modern board game: a cat, a bird, a mouse and a raccoon with painted faces ---
+
+const near = (x: number, y: number, a: Point, b: Point) => line([a, b], 0)(x, y);
+const oval = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => Math.hypot((x - cx) / rx, (y - cy) / ry);
+type Face = (x: number, y: number) => Color | null;
+const wood = (flat: (x: number, y: number) => number, color: Color, face: Face) =>
+  solid(sheet(flat, 0.17, 0.035), (x, y, z) => (z > 0.14 ? face(x, y) : null) ?? color, { gloss: 0.3 });
+const BLACK = rgb('#0d0d14');
+
+const cat = wood(
+  polygon([[-0.4, -0.56], [0.4, -0.56], [0.33, -0.14], [0.4, 0.06], [0.4, 0.28], [0.3, 0.6], [0.1, 0.4], [-0.1, 0.4], [-0.3, 0.6], [-0.4, 0.28], [-0.4, 0.06], [-0.33, -0.14]]),
+  rgb('#f5731b'),
+  (x, y) => {
+    const u = Math.abs(x);
+    const brow = y - (0.06 + 0.62 * (u - 0.05)); // the eyes are angry: the top is cut
+    const eye = oval(u, y, 0.2, 0.12, 0.155, 0.13);
+    if (eye < 1 && brow < 0.09) return brow > 0.03 || eye > 0.74 ? BLACK : oval(u, y, 0.16, 0.1, 0.05, 0.07) < 1 ? BLACK : WHITE;
+    if (oval(x, y, 0, -0.06, 0.055, 0.035) < 1 || near(u, y, [0, -0.08], [0, -0.13]) < 0.016 || near(u, y, [0, -0.14], [0.08, -0.12]) < 0.018) return BLACK;
+    return null;
+  },
+);
+const raccoon = wood(
+  polygon([[-0.38, -0.56], [0.38, -0.56], [0.34, -0.16], [0.52, -0.02], [0.5, 0.18], [0.38, 0.3], [0.28, 0.6], [0.08, 0.38], [-0.08, 0.38], [-0.28, 0.6], [-0.38, 0.3], [-0.5, 0.18], [-0.52, -0.02], [-0.34, -0.16]]),
+  rgb('#e6e1d3'),
+  (x, y) => {
+    const u = Math.abs(x);
+    if (oval(u - (y - 0.08) * -0.3, y, 0.24, 0.08, 0.21, 0.14) < 1) return oval(u, y, 0.19, 0.1, 0.105, 0.1) < 1 ? (oval(x, y, x < 0 ? -0.15 : 0.23, 0.1, 0.045, 0.06) < 1 ? BLACK : WHITE) : BLACK;
+    return oval(x, y, 0, -0.07, 0.06, 0.045) < 1 ? BLACK : null;
+  },
+);
+const mouse = wood(
+  (x, y) => Math.min(polygon([[-0.38, -0.56], [0.38, -0.56], [0.33, -0.1], [0.36, 0.16], [0.2, 0.34], [-0.2, 0.34], [-0.36, 0.16], [-0.33, -0.1]])(x, y), Math.hypot(Math.abs(x) - 0.33, y - 0.36) - 0.22),
+  rgb('#5fb832'),
+  (x, y) => {
+    const eye = oval(Math.abs(x), y, 0.17, 0.08, 0.13, 0.14);
+    if (eye < 1) return eye > 0.76 || oval(x, y, x < 0 ? -0.13 : 0.21, 0.08, 0.06, 0.075) < 1 ? BLACK : WHITE;
+    return oval(x, y, 0, -0.12, 0.055, 0.045) < 1 ? BLACK : null;
+  },
+);
+const bird = wood(
+  polygon([[-0.32, -0.56], [0.42, -0.56], [0.36, -0.1], [0.34, 0.3], [0.22, 0.52], [0, 0.56], [-0.2, 0.44], [-0.34, 0.26], [-0.62, 0.14], [-0.6, 0.06], [-0.3, 0]]),
+  rgb('#1f62d8'),
+  (x, y) => {
+    const eye = oval(x, y, -0.06, 0.2, 0.15, 0.14);
+    if (near(x, y, [-0.24, 0.4], [0.06, 0.36]) < 0.032) return BLACK;
+    return eye < 1 ? (eye > 0.78 || oval(x, y, -0.1, 0.19, 0.06, 0.075) < 1 ? BLACK : WHITE) : null;
+  },
+);
+/** A map of an autumn forest with a river, paths and clearings. */
+const forest = (x: number, z: number): Color => {
+  const river = Math.abs(z - 0.34 * Math.sin(x * 2.6 + 0.6));
+  if (river < 0.09) return rgb('#6fb7b4');
+  if (Math.min(near(x, z, [-0.9, -0.4], [0.8, 0.5]), near(x, z, [0.2, -0.7], [-0.5, 0.7])) < 0.035) return rgb('#f3e3b8');
+  const tree = Math.sin(x * 9.1 + 1) * Math.sin(z * 8.3) + 0.5 * Math.sin(x * 17 - z * 13);
+  return tree > 0.35 ? rgb('#e8722a') : tree > -0.1 ? rgb('#c9a24a') : rgb('#4d6b34');
+};
+
 export const SCENES: Record<string, Scene> = {
+  car: {
+    tile: '#17375e', frames: 8, tilt: 0.34,
+    draw: (t) => car(t, RED).y(-0.62 + sway(t, 0.06)).at(0, 0.08),
+  },
+  // Two cars from the factory with defects: smoke from the engine, a scratched door and a loose wheel.
+  defects: {
+    tile: '#7a2430', frames: 12, tilt: 0.34,
+    draw: (t) =>
+      all(
+        all(car(0, ORANGE, 0.95), ...smoke(t, 0.62, 0.12, 0)).size(0.92).z(sway(t, 0.025, 3)).y(-0.62).at(0.02, -0.26),
+        danger(bump((t * 2) % 1, 0, 1)).size(0.36).y(sway(t, 0.5)).at(-0.5, 0.6, 0.2),
+      ),
+    wide: () =>
+      all(
+        all(car(0, ORANGE, 0.95), ...smoke(0.1, 0.62, 0.12, 0)).size(0.8).y(-1.05).at(-0.02, -0.34, 0.25),
+        all(car(0, CYAN, 0.95), ...smoke(0.35, 0.62, 0.12, 0)).size(0.62).y(-1.05).at(0.42, 0.18, -0.7),
+        danger(0.4).size(0.36).y(-0.4).at(-0.56, 0.46, 0.2),
+      ),
+  },
+  // A Fujifilm X100VI: a silver top with dials, black leather, a round lens, and the viewfinder window at the right.
+  camera: {
+    tile: '#3a3f5c', frames: 12, hold: 5, tilt: 0.3,
+    draw: (t) => {
+      const flash = bump(t, 0.45, 0.8);
+      const dial = (x: number, r: number, h: number, z = 0) => solid(tube(r, h, 0.015), (px, _, pz) => (Math.hypot(px, pz) > r * 0.86 && Math.floor((Math.atan2(pz, px) / TAU) * 22 + 22) % 2 ? rgb('#7e8496') : SILVER), METAL).at(x, 0.42 + h, z);
+      return all(
+        solid(box(0.94, 0.4, 0.2, 0.07), (x, y) => (Math.sin(x * 70) * Math.sin(y * 70) > 0.55 ? rgb('#33343c') : rgb('#17181d')), MATTE).at(0, -0.12),
+        solid(join(shift(box(0.95, 0.12, 0.21, 0.06), 0, 0.3), shift(box(0.95, 0.035, 0.21, 0.03), 0, -0.52)), rgb('#c9cdd6'), { gloss: 0.7, metal: 0.45 }),
+        // The window of the viewfinder, the flash and the small lamp.
+        solid(box(0.18, 0.11, 0.03, 0.02), BLACK, { gloss: 1 }).at(0.6, 0.29, 0.21),
+        solid(box(0.075, 0.065, 0.02, 0.015), (x, y) => mix(rgb('#5b7dff'), WHITE, clamp(0.4 + (x + y) * 6)), { gloss: 1, glow: 0.4 }).at(0.61, 0.29, 0.235),
+        solid(box(0.12, 0.045, 0.03, 0.015), PAPER, glow(0.25 + flash * 3)).at(0.17, 0.31, 0.21),
+        solid(ball(0.035), COPPER, glow(0.4)).at(-0.04, 0.31, 0.21),
+        // The lens, with its silver ring.
+        solid(disc(0.42, 0.1, 0.03), rgb('#c9cdd6'), METAL).at(0.02, -0.12, 0.28),
+        solid(disc(0.38, 0.12, 0.03), (x, y) => (Math.abs(Math.hypot(x, y) - 0.31) < 0.018 && Math.sin(Math.atan2(y, x) * 26) > -0.2 ? SILVER : rgb('#101116')), PLASTIC).at(0.02, -0.12, 0.32),
+        solid(egg(0.23, 0.23, 0.09), (x, y) => mix(rgb('#3d1f8f'), rgb('#2ea6d8'), clamp(0.5 + (x + y) * 2)), { gloss: 1, glow: 0.3 }).at(0.02, -0.12, 0.4),
+        // The dials, the button, the lever at the front, and the shoe for a flash.
+        dial(-0.36, 0.17, 0.055), dial(-0.72, 0.13, 0.045, -0.04),
+        solid(tube(0.055, 0.03, 0.01), SILVER, METAL).at(-0.56, 0.45, 0.1),
+        solid(disc(0.075, 0.05, 0.02), SILVER, METAL).at(-0.4, 0.26, 0.24),
+        solid(box(0.14, 0.02, 0.1, 0.01), rgb('#4a4d59'), METAL).at(0.1, 0.44),
+        solid(join(shift(ring(0.05, 0.018), -0.98, 0.24), shift(ring(0.05, 0.018), 0.98, 0.24)), SILVER, METAL),
+        ...(flash > 0.1 ? [solid(sheet(polygon(star(4, 0.62 * flash, 0.09 * flash)), 0.02, 0.005), WHITE, glow(3)).at(0.17, 0.31, 0.4)] : []),
+      ).y(-0.1 + sway(t, 0.38)).at(0, 0.02);
+    },
+  },
+  meeples: {
+    tile: '#4d6b34', frames: 16, hold: 2, tilt: 0.34,
+    draw: (t) => {
+      const jump = (i: number) => 0.17 * bump(t, i * 0.24 + 0.02, i * 0.24 + 0.26);
+      return all(
+        solid(box(0.98, 0.045, 0.62, 0.03), (x, y, z) => (y > 0.02 ? forest(x, z) : WOOD), MATTE).at(0, -0.76),
+        mouse.size(0.86).at(0.02, 0.24 + jump(1), -0.4),
+        bird.size(0.84).y(0.12).at(-0.56, -0.12 + jump(0), 0.02),
+        raccoon.size(0.8).y(-0.1).at(0.58, -0.14 + jump(2), 0.02),
+        cat.size(0.98).at(0, -0.22 + jump(3), 0.42),
+      ).at(0, 0.06);
+    },
+    wide: () =>
+      all(
+        solid(box(1.5, 0.045, 0.8, 0.03), (x, y, z) => (y > 0.02 ? forest(x, z) : WOOD), MATTE).at(0, -0.76),
+        bird.size(0.86).y(0.25).at(-0.42, 0.06, -0.3),
+        mouse.size(0.84).y(-0.1).at(0.88, 0.06, -0.3),
+        raccoon.size(0.9).y(0.2).at(-0.02, -0.24, 0.15),
+        cat.size(0.98).y(-0.05).at(0.6, -0.22, 0.4),
+      ).y(-0.5),
+  },
+  // A soldier from a tabletop game. The brush gives colour to the grey plastic, from the feet to the helmet.
+  miniature: {
+    tile: '#4a2c10', frames: 18, hold: 8, tilt: 0.16,
+    draw: (t) => {
+      const level = t ? -0.85 + 1.75 * ease(t, 0.02, 1) : 9;
+      const grey = rgb('#9aa0ab');
+      // The brush stays at the left of the face. At the end it rests on the small shoulder plate.
+      const tip = t ? Math.min(level, 0.8) : 0.2;
+      const side = t ? -0.16 - 0.26 * ease(tip, -0.2, 0.4) + 0.1 * Math.sin(t * TAU * 4) : -0.46;
+      return all(
+        warrior().y(-0.2).over((color, x, y) => (y < level + 0.05 * Math.sin(x * 9) || y < -0.84 ? color : grey)),
+        brush(rgb('#e8892c')).z(sway(t * 4, 0.1)).at(side, tip, t ? 0.42 : 0.2),
+      ).at(0.06, 0.02);
+    },
+    wide: () => all(warrior().y(-0.75).size(1.15), brush(rgb('#e8892c')).y(-0.5).at(-0.52, 0.24, 0.1)).at(0.12, -0.16),
+  },
   headset: {
     tile: '#1f4a8c', frames: 12,
     draw: (t) => {
@@ -117,25 +347,6 @@ export const SCENES: Record<string, Scene> = {
         if (y < -0.34 && y > -0.42 && x > -0.66 && x < 0) return WHITE;
         return mix(CYAN, BLUE, clamp(0.45 - y * 0.8 + x * 0.35));
       }, { gloss: 0.8 }).y(turn(t) - 0.3).z(0.12),
-  },
-  car: {
-    tile: '#17375e', frames: 8, tilt: 0.34,
-    draw: (t) => {
-      const wheel = (x: number, z: number) =>
-        solid(disc(0.21, 0.09, 0.03), (px, py) => (Math.hypot(px, py) > 0.13 ? DARK : Math.abs(px * py) < 0.0016 ? INK : SILVER), PLASTIC).z(-t * TAU * 0.25).at(x, -0.34, z);
-      const cabin = sheet(polygon([[-0.5, 0], [-0.36, 0.36], [0.16, 0.36], [0.44, 0]]), 0.34, 0.07);
-      const jump = bump((t * 2) % 1, 0, 1) * 0.03;
-      return all(
-        solid(melt(0.06, shift(box(0.88, 0.19, 0.42, 0.13), 0, -0.13), shift(cabin, -0.06, 0)), (x, y, z) => {
-          const side = y > 0.07 && y < 0.28 && x > -0.44 && x < 0.24 && Math.abs(x + 0.09) > 0.035;
-          const front = y > 0.07 && y < 0.29 && Math.abs(z) < 0.27;
-          return side || front ? rgb('#16264d') : RED;
-        }, { gloss: 0.85 }).at(0, jump),
-        solid(join(shift(egg(0.05, 0.09, 0.1), 0.87, -0.1, 0.26), shift(egg(0.05, 0.09, 0.1), 0.87, -0.1, -0.26)), YELLOW, glow(0.6)).at(0, jump),
-        solid(shift(box(0.05, 0.05, 0.38), 0.87, -0.26), SILVER, METAL).at(0, jump),
-        wheel(-0.5, 0.38), wheel(0.5, 0.38), wheel(-0.5, -0.38), wheel(0.5, -0.38),
-      ).y(-0.62 + sway(t, 0.06)).at(0, 0.08);
-    },
   },
   bell: {
     tile: '#1f4a8c', frames: 12, hold: 5,
@@ -181,18 +392,6 @@ export const SCENES: Record<string, Scene> = {
         solid(puffs(1.05), WHITE, { gloss: 0.25 }).size(1.18).at(0, 0.24, -0.12),
         solid(sheet(polygon(ARROW), 0.12, 0.04), rgb('#1e6bff'), { gloss: 0.8, glow: 0.15 }).size(0.74 * shown).at(0, -0.28 + lift * 0.9, 0.5),
       ).y(sway(t, 0.1));
-    },
-  },
-  warning: {
-    tile: '#7a2430', frames: 12, hold: 4,
-    draw: (t) => {
-      const on = bump((t * 2) % 1, 0, 1);
-      const three = (r: number) => polygon([90, 210, 330].map((a): Point => [Math.cos((a * TAU) / 360) * r, Math.sin((a * TAU) / 360) * r]));
-      return all(
-        solid((x, y, z) => sheet(three(0.8), 0.09, 0.02)(x, y, z) - 0.13, INK, PLASTIC),
-        solid((x, y, z) => sheet(three(0.68), 0.15, 0.02)(x, y, z) - 0.1, YELLOW, { gloss: 0.7, glow: on * 0.35 }),
-        solid(join(rod([0, 0.3, 0], [0, -0.08, 0], 0.1, 0.065), shift(ball(0.1), 0, -0.3)), DARK, PLASTIC).at(0, 0, 0.27),
-      ).size(0.94).y(sway(t, 0.6)).at(0, -0.14);
     },
   },
   book: {
@@ -289,54 +488,6 @@ export const SCENES: Record<string, Scene> = {
         if (cross < 0.15) return WHITE;
         return across < 0.035 ? RED : across < 0.105 && slope ? WHITE : rgb('#1a2f9e');
       }),
-  },
-  camera: {
-    tile: '#3a3f5c', frames: 12, hold: 5,
-    draw: (t) => {
-      const flash = bump(t, 0.45, 0.8);
-      return all(
-        solid(melt(0.05, box(0.82, 0.48, 0.24, 0.09), shift(box(0.27, 0.13, 0.19, 0.05), 0, 0.52)), (_, y) => (y > 0.26 && y < 0.46 ? DARK : SILVER), PLASTIC),
-        solid(disc(0.4, 0.17, 0.04), DARK, PLASTIC).at(0, -0.05, 0.3),
-        solid(ring(0.36, 0.05), SILVER, METAL).at(0, -0.05, 0.46),
-        solid(egg(0.28, 0.28, 0.1), (x, y) => mix(rgb('#7a3cff'), rgb('#22b6ff'), clamp(0.5 + (x + y) * 1.6)), { gloss: 1, glow: 0.35 }).at(0, -0.05, 0.44),
-        solid(tube(0.1, 0.06), RED).at(0.55, 0.52),
-        solid(box(0.15, 0.09, 0.05, 0.03), flash ? WHITE : PAPER, glow(flash * 3)).at(-0.56, 0.35, 0.22),
-        ...(flash > 0.1 ? [solid(sheet(polygon(star(4, 0.62 * flash, 0.1 * flash)), 0.02, 0.005), WHITE, glow(3)).at(-0.56, 0.35, 0.36)] : []),
-      ).y(-0.12 + sway(t, 0.4)).at(0, -0.06);
-    },
-  },
-  dice: {
-    tile: '#7a1f2b', frames: 14, hold: 9, tilt: 0.5,
-    draw: (t) => {
-      const pips: Record<string, Point[]> = {
-        z: [[0, 0]], '-z': [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]], x: [[-1, -1], [1, 1], [-1, 1], [1, -1]], '-x': [[-1, -1], [0, 0], [1, 1]],
-        y: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], '-y': [[-1, -1], [1, 1]],
-      };
-      const s = 0.58;
-      const angle = turn(t);
-      return solid(box(s, s, s, 0.15), (x, y, z) => {
-        const size = [Math.abs(x), Math.abs(y), Math.abs(z)];
-        const axis = size.indexOf(Math.max(...size));
-        const [face, a, b] = axis === 0 ? [x < 0 ? '-x' : 'x', y, z] : axis === 1 ? [y < 0 ? '-y' : 'y', x, z] : [z < 0 ? '-z' : 'z', x, y];
-        const big = face === 'z';
-        return pips[face].some(([u, v]) => Math.hypot(a - u * 0.29, b - v * 0.29) < (big ? 0.19 : 0.12)) ? (big ? RED : DARK) : WHITE;
-      }, { gloss: 0.75 }).x(angle).y(-0.62 + angle).at(0, bump(t, 0, 0.8) * 0.3 - 0.04);
-    },
-  },
-  brush: {
-    tile: '#4a2c10', frames: 12, tilt: 0.3,
-    draw: (t) => {
-      const x = -0.12 + sway(t, 0.42);
-      const paint = rgb('#12b9ef');
-      return all(
-        solid(melt(0.12, rod([-0.66, -0.68, 0], [0.5, -0.68, 0], 0.11), shift(egg(0.2, 0.1, 0.16), -0.5, -0.66, 0.08), shift(egg(0.24, 0.1, 0.16), 0.2, -0.7, 0.04)), paint, { gloss: 0.9 }),
-        all(
-          solid(rod([0, -0.02, 0], [0.13, 0.22, 0.02], 0.03, 0.13), (_, y) => mix(paint, rgb('#7a4a22'), ease(y, 0.06, 0.22)), PLASTIC),
-          solid(rod([0.15, 0.26, 0.02], [0.25, 0.46, 0.03], 0.125, 0.105), SILVER, METAL),
-          solid(rod([0.26, 0.48, 0.03], [0.66, 1.24, 0.06], 0.11, 0.05), RED, { gloss: 0.8 }),
-        ).z(sway(t + 0.25, 0.16)).at(x, -0.52, 0.12),
-      ).at(-0.02, -0.02);
-    },
   },
   stream: {
     tile: '#2b2f45', frames: 12, tilt: 0.12,

@@ -47,30 +47,35 @@ html.js .files {
 html.js .files li { position: relative; height: var(--tile-size); transform-style: preserve-3d; }
 html.js .files li:has([aria-current]) { z-index: 1; }
 html.js .cube {
-  --edge: calc(var(--tile-size) * .78); --glass: 28, 62, 255; --rim: 140, 168, 255; --thick: .46;
+  --edge: calc(var(--tile-size) * .78); --glass: 28, 62, 255; --rim: 140, 168, 255; --thick: .24;
   display: block; position: absolute; inset: calc(var(--tile-size) * .11); outline: none; -webkit-tap-highlight-color: transparent;
   transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(calc(var(--s) * -6deg)); transition: transform .16s;
 }
-html.js .cube::before, html.js .cube::after, html.js .front { content: ""; position: absolute; inset: 0; }
-/* All faces are clear blue glass: the eye sees the grid and the far edges through them. Each face has a second, thin line inside: thick glass. */
-html.js .cube::before, html.js .cube::after, html.js .front, html.js .front::before {
-  background: radial-gradient(circle at 42% 45%, rgba(var(--glass), calc(var(--thick) * .35)), rgba(var(--glass), var(--thick)) 75%);
-  box-shadow: inset 0 0 0 1px rgba(var(--rim), .8), inset 0 0 0 calc(var(--tile-size) * .045) rgba(var(--glass), .22), inset 0 0 calc(var(--tile-size) * .16) rgba(var(--rim), .3);
+html.js .cube::before, html.js .cube::after, html.js .front, html.js .far, html.js .far::before, html.js .far::after { content: ""; position: absolute; inset: 0; }
+/*
+ * All six faces are blue glass, so the eye sees the grid and the far edges through the cube. The three far faces have the
+ * colour, and the three near faces are almost clear: the picture between them stays bright. A thin line inside each face
+ * makes the glass thick.
+ */
+html.js .cube::before, html.js .cube::after, html.js .front, html.js .far, html.js .far::before, html.js .far::after {
+  background: radial-gradient(circle at 42% 45%, rgba(var(--glass), calc(var(--thick) * .5)), rgba(var(--glass), var(--thick)) 75%);
+  box-shadow: inset 0 0 0 1px rgba(var(--rim), .8), inset 0 0 0 calc(var(--tile-size) * .045) rgba(var(--glass), .2), inset 0 0 calc(var(--tile-size) * .16) rgba(var(--rim), .26);
 }
-html.js .cube::before { transform: rotateY(calc(var(--s) * 90deg)) translateZ(calc(var(--edge) / 2)); } /* the side */
-html.js .cube::after { transform: rotateX(90deg) translateZ(calc(var(--edge) / 2)); --thick: .62; } /* the top */
-html.js .front { display: grid; place-items: center; transform-style: preserve-3d; transform: translateZ(calc(var(--edge) / 2)); }
-html.js .front::before { content: ""; position: absolute; inset: 0; transform: translateZ(calc(var(--edge) * -1)); } /* the back */
-html.js .front::after { /* light on the front glass */
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(128deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 30%, transparent 31% 62%, rgba(255, 255, 255, .1) 63% 72%, transparent 73%);
+html.js .cube { --half: calc(var(--edge) / 2); }
+html.js .cube::before { transform: rotateY(calc(var(--s) * 90deg)) translateZ(var(--half)); } /* the side that the eye sees */
+html.js .cube::after { transform: rotateX(90deg) translateZ(var(--half)); } /* the top */
+html.js .far { --thick: .52; transform-style: preserve-3d; transform: translateZ(calc(var(--half) * -1)); } /* the back */
+html.js .far::before { transform: translateZ(var(--half)) rotateY(calc(var(--s) * -90deg)) translateZ(var(--half)); } /* the other side */
+html.js .far::after { transform: translateZ(var(--half)) rotateX(-90deg) translateZ(var(--half)); } /* the bottom */
+html.js .cube .front {
+  display: grid; place-items: center; transform-style: preserve-3d; transform: translateZ(var(--half));
+  background: linear-gradient(128deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .04) 26%, transparent 27% 66%, rgba(255, 255, 255, .08) 67% 75%, transparent 76%), rgba(var(--glass), .06);
 }
 html.js .empty .cube { --glass: 8, 40, 150; --rim: 24, 66, 180; --thick: .42; transform: scale3d(.72, .72, .72) rotateX(-9deg) rotateY(calc(var(--s) * -6deg)); }
-html.js .empty .front::after { opacity: .3; }
 html.js .files a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The cursor: a larger cube of light glass, which turns a little. */
 html.js .cube[aria-current] {
-  --glass: 120, 205, 255; --rim: 232, 251, 255; --thick: .46;
+  --glass: 120, 205, 255; --rim: 232, 251, 255; --thick: .24;
   transform: scale3d(1.3, 1.3, 1.3) rotateX(-7deg) rotateY(calc(var(--s) * 3deg)); animation: look 2.6s ease-in-out infinite;
 }
 html.js .cube[aria-current] .front { box-shadow: inset 0 0 0 1px #fff, inset 0 0 calc(var(--tile-size) * .14) rgba(255, 255, 255, .6), 0 0 calc(var(--tile-size) * .5) rgba(74, 168, 255, .8); }
@@ -79,11 +84,8 @@ html.js .arriving .files a { animation: arrive .72s cubic-bezier(.16, .8, .3, 1)
 @keyframes arrive { from { opacity: 0; transform: translate(var(--from)) rotateZ(260deg) scale3d(.25, .25, .25); } 25% { opacity: 1; } }
 
 /* The pictures are small 3D films with 10 frames for each second. scripts/icons makes them. All frames are side by side in one file. */
-html.js .art {
-  position: relative; width: 83%; aspect-ratio: 1;
-  background: linear-gradient(145deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .06) 45%, rgba(0, 0, 25, .5)), color-mix(in srgb, var(--tile) 74%, transparent);
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .5), 0 0 0 1px rgba(0, 0, 40, .35);
-}
+/* A picture has no wall: it stands in the middle of the cube, and the glass is all around it. */
+html.js .art { position: relative; width: 112%; aspect-ratio: 1; margin: -6%; transform: translateZ(calc(var(--half) * -1)); }
 html.js .art::before {
   content: ""; position: absolute; inset: 0; background-size: calc(var(--frames) * 100%) 100%; background-repeat: no-repeat;
   animation: frames calc(var(--frames) * .1s) steps(var(--frames)) calc(var(--late, 0) * -.27s) infinite;

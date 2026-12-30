@@ -165,6 +165,15 @@ export class Solid {
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
     return this.map((f) => (x, y, z) => f(c * x + s * y, c * y - s * x, z));
   }
+  /** Change the colours. The function gets the colour and the place, after all moves. */
+  over(change: (color: Color, x: number, y: number, z: number) => Color) {
+    return new Solid(
+      this.parts.map((part) => {
+        const { paint } = part;
+        return { ...part, paint: (x, y, z) => change(typeof paint === 'function' ? paint(x, y, z) : paint, x, y, z) };
+      }),
+    );
+  }
   size(k: number) {
     return this.map((f) => (x, y, z) => f(x / k, y / k, z / k), k);
   }

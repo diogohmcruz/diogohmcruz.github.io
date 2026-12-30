@@ -24,11 +24,11 @@ const find = (name: string) => {
 };
 
 function make(name: string) {
-  const { frames, hold = 0, tilt, draw: scene } = find(name);
+  const { frames, hold = 0, tilt, draw: scene, wide: other = scene } = find(name);
   const all = Array.from({ length: frames }, (_, i) => draw(scene(i / frames), { width: SIZE, height: SIZE }, tilt));
   const icon = strip([...Array(hold).fill(all[0]), ...all], SIZE, SIZE, COLORS);
   // The banner shows the same thing from the left and from above, larger than its frame.
-  const wide = draw(scene(0).y(0.5), { ...WIDE, half: 0.86, x: 0.24, y: 0 }, (tilt ?? 0.26) + 0.12);
+  const wide = draw(other(0).y(0.5), { ...WIDE, half: 0.86, x: 0.24, y: 0 }, (tilt ?? 0.26) + 0.12, true);
   writeFileSync(new URL(`${name}.png`, folder), icon);
   writeFileSync(new URL(`${name}-wide.png`, folder), strip([wide], WIDE.width, WIDE.height, 255));
 }
@@ -42,7 +42,7 @@ if (isMainThread) {
   const items = Object.fromEntries(
     names.map((name): [string, Item] => {
       const one = find(name);
-      const source = 'source' in one ? String(one.source) + read('logos.ts') : helpers + String(one.draw) + one.frames + one.hold + one.tilt;
+      const source = 'source' in one ? String(one.source) + read('logos.ts') : helpers + String(one.draw) + String(one.wide) + one.frames + one.hold + one.tilt;
       const stamp = createHash('sha1').update(shared + source).digest('hex').slice(0, 10);
       return [name, { tile: one.tile, frames: one.frames + (one.hold ?? 0), stamp }];
     }),

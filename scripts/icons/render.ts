@@ -1,7 +1,7 @@
 // Draws a solid as a small picture, with the light of a console menu from 2001: one strong warm lamp, blue light in the
 // shadows, bright dots on plastic, and a false sky in the metal.
 import { crc32, deflateSync } from 'node:zlib';
-import type { Color, Finish, Part, Solid } from './shapes.ts';
+import type { Color, Finish, Part, Shape, Solid } from './shapes.ts';
 
 type V = [number, number, number];
 const unit = ([x, y, z]: V): V => {
@@ -17,12 +17,33 @@ const RAYS = 4; // for each side of a dot, at the edges
 const LAMP = unit([-0.5, 0.78, 0.62]);
 const FILL = unit([0.85, -0.05, 0.5]);
 
+/** A ball that contains a shape: its middle and its radius. It comes from a coarse grid of points, with a margin. */
+function around(shape: Shape): number[] {
+  const [N, wide] = [15, 2 * FAR];
+  const step = wide / (N - 1);
+  const [low, high] = [[9, 9, 9], [-9, -9, -9]];
+  for (let i = 0; i < N ** 3; i++) {
+    const p = [i % N, Math.floor(i / N) % N, Math.floor(i / N / N)].map((k) => k * step - FAR);
+    if (shape(p[0], p[1], p[2]) > step * 0.9) continue;
+    p.forEach((v, k) => {
+      low[k] = Math.min(low[k], v);
+      high[k] = Math.max(high[k], v);
+    });
+  }
+  if (low[0] > high[0]) return [0, 0, 0, 9];
+  return [...low.map((v, k) => (v + high[k]) / 2), Math.hypot(...low.map((v, k) => high[k] - v)) / 2 + step];
+}
+
 function scene(parts: Part[]) {
   const shapes = parts.map((part) => part.shape);
+  // Each part is in a ball. When the ball is farther than the nearest part, the exact distance is not necessary.
+  const balls = Float64Array.from(shapes.flatMap(around));
   let nearest = 0;
   const distance = (x: number, y: number, z: number) => {
     let best = Infinity;
     for (let i = 0; i < shapes.length; i++) {
+      const far = best + balls[i * 4 + 3];
+      if (far > 0 && (x - balls[i * 4]) ** 2 + (y - balls[i * 4 + 1]) ** 2 + (z - balls[i * 4 + 2]) ** 2 > far * far) continue;
       const d = shapes[i](x, y, z);
       if (d < best) {
         best = d;
@@ -107,8 +128,8 @@ const toScreen = (v: number) => {
 /** The part of the scene that the picture shows: its size in dots, its middle, and half of its height. */
 export interface Window { width: number; height: number; x?: number; y?: number; half?: number }
 
-/** One picture: red, green, blue and alpha for each dot. `tilt` is how much the viewer looks from above. */
-export function draw(model: Solid, { width, height, x: midX = 0, y: midY = 0, half = VIEW }: Window, tilt = 0.26): Uint8Array {
+/** One picture: red, green, blue and alpha for each dot. `tilt` is how much the viewer looks from above. `wall` adds a shadow behind the solid. */
+export function draw(model: Solid, { width, height, x: midX = 0, y: midY = 0, half = VIEW }: Window, tilt = 0.26, wall = false): Uint8Array {
   const { parts } = model.x(tilt);
   const body = scene(parts.filter((part) => !part.finish.glass));
   const clear = parts.some((part) => part.finish.glass) ? scene(parts.filter((part) => part.finish.glass)) : null;
@@ -167,7 +188,7 @@ export function draw(model: Solid, { width, height, x: midX = 0, y: midY = 0, ha
       else add(Array.from({ length: RAYS * RAYS }, (_, i) => ray(x + ((i % RAYS) + 0.5) / RAYS, y + (Math.floor(i / RAYS) + 0.5) / RAYS)));
     }
   }
-  const shadow = soften(cover, width, height);
+  const shadow = wall ? soften(cover, width, height) : cover.map(() => 0);
   const out = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     const a = cover[i];
