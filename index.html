@@ -24,10 +24,11 @@
     <script>
       document.documentElement.classList.add('js');
       // Browsers keep a page that the visitor leaves. If it was not complete, its fonts and scripts never come: load it again.
-      let complete = false, left = false;
-      addEventListener('load', () => document.fonts.ready.then(() => (complete = !left)));
-      addEventListener('pagehide', () => (left = !complete));
-      addEventListener('pageshow', (event) => event.persisted && left && location.reload());
+      // Safari does not send "pagehide" before the page is loaded, and it forgets fonts on the way back, so both tests are necessary.
+      let loaded = false, early = false;
+      addEventListener('load', () => (loaded = true));
+      addEventListener('pagehide', () => (early = [...document.fonts].some((font) => font.status !== 'loaded')));
+      addEventListener('pageshow', (event) => event.persisted && (early || !loaded) && location.reload());
     </script>
     <title>Diogo Cruz — CV</title>
     <link rel="stylesheet" href="/src/styles/base.css" />
