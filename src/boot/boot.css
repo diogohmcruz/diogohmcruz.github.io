@@ -11,11 +11,14 @@
 .boot-name {
   top: calc(var(--middle) + var(--half) * 1.02);
   opacity: 0;
-  transition: opacity .35s;
+  transition: opacity .2s;
   line-height: 1;
 }
-.boot-name.on { opacity: 1; }
-.boot-name span, .boot-name b { display: block; text-transform: uppercase; }
+.boot-name[data-beat] { opacity: 1; }
+.boot-name[data-beat="glass"] { opacity: 0; }
+.boot-name[data-beat="d"] b, .boot-name[data-beat="c"] span { opacity: .28; }
+.boot-name[data-beat="d"] span { color: #fff; }
+.boot-name span, .boot-name b { transition: opacity .25s, color .25s; display: block; text-transform: uppercase; }
 .boot-name span {
   font-size: calc(var(--half) * .115);
   font-weight: 500;

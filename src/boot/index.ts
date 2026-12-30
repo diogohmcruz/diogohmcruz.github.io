@@ -13,10 +13,10 @@ export function playBoot(root: HTMLElement, scene: CubeScene): Promise<void> {
   const listeners = new AbortController();
   const options = { capture: true, signal: listeners.signal };
   let release = 0;
-  const { done, skip } = scene.boot(
-    () => name.classList.add('on'),
-    () => name.classList.remove('on'),
-  );
+  // When a letter faces the viewer, its name gets the light: D for Diogo, C for Cruz.
+  const { done, skip } = scene.boot((beat) => {
+    name.dataset.beat = beat;
+  });
 
   // Capture on window and stop there, so the menu never sees the input that skips.
   addEventListener('pointerdown', (e) => e.stopPropagation(), options);

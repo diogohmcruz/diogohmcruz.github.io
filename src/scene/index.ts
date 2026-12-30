@@ -13,10 +13,10 @@ import {
   WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import type { CubeScene, FaceRows, SectionId } from '../types';
+import type { BootBeat, CubeScene, FaceRows, SectionId } from '../types';
 import { faceTexture, labelTexture } from './faces';
 import { RADIUS, glassMaterial } from './glass';
-import { createMark } from './mark';
+import { COMPLETE, createMark } from './mark';
 import { createTiles } from './tiles';
 
 const DISTANCE = 11;
@@ -45,8 +45,16 @@ const LABELS: Record<SectionId, [number, number, number]> = {
   skills: [-0.745, 0, Math.PI / 2],
   projects: [0.745, 0, -Math.PI / 2],
 };
-/** The view of the boot mark: left, right and top faces are equal. */
-const CORNER = euler(Math.atan(Math.SQRT1_2), 0).multiply(euler(0, -Math.PI / 4));
+/**
+ * The views of the boot mark, as pitch and yaw: the corner view with three equal faces, the D, the C, and a last
+ * quarter turn. The glass cube looks the same after each quarter turn, so the menu can start from there.
+ */
+const VIEWS = {
+  corner: [Math.atan(Math.SQRT1_2), -Math.PI / 4],
+  d: [0.07, 0.05],
+  c: [0.07, -Math.PI / 2 - 0.05],
+  menu: [0, -Math.PI],
+} as const;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const { clamp, lerp } = MathUtils;
@@ -263,46 +271,48 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
   }
 
   return {
-    boot(onName, onMorph) {
-      const ROLL = 2300;
-      const HOLD = 1500;
-      const MORPH = 1300;
-      const spin = new Quaternion();
-      const up = new Vector3(0, 1, 0);
-      let named = false;
-      let morphing = false;
-      let over = false;
-      const morph = () => {
-        if (!morphing) onMorph();
-        morphing = true;
+    boot(onBeat) {
+      // Moments after the mark is complete, in ms.
+      const TO_D = COMPLETE + 620;
+      const TO_C = TO_D + 760;
+      const TO_GLASS = TO_C + 860;
+      const LENGTH = TO_GLASS + 1250;
+      const beats: [number, BootBeat][] = [
+        [COMPLETE, 'name'],
+        [TO_D + 300, 'd'],
+        [TO_C + 330, 'c'],
+        [TO_GLASS + 80, 'glass'],
+      ];
+      const beat = (time: number) => {
+        while (beats.length && time >= beats[0][0]) onBeat(beats.shift()![1]);
       };
+      let over = false;
       mark.fade(1);
       cubeAlpha = labelAlpha = wobble = 0;
-      const done = tween('boot', ROLL + HOLD + MORPH, (progress) => {
+      const done = tween('boot', LENGTH, (progress) => {
         if (over) return;
-        const time = progress * (ROLL + HOLD + MORPH);
-        mark.place(Math.min(1, time / ROLL));
-        if (time > ROLL && !named) {
-          named = true;
-          onName();
-        }
-        // The finished mark turns once, and becomes the glass cube on the way.
-        const s = clamp((time - ROLL - 150) / (HOLD + MORPH - 150), 0, 1);
-        const m = clamp((time - ROLL - HOLD) / MORPH, 0, 1);
-        if (m > 0) morph();
-        spin.setFromAxisAngle(up, ease(clamp(s / 0.72, 0, 1)) * Math.PI * 2);
-        const pose = CORNER.clone().multiply(spin);
-        const settle = ease(clamp((m - 0.15) / 0.85, 0, 1));
-        rotation.slerpQuaternions(pose, FRONT, settle);
-        const size = lerp(0.56, 1, settle);
+        const time = progress * LENGTH;
+        beat(time);
+        mark.place(time);
+        const part = (from: number, length: number) => clamp((time - from) / length, 0, 1);
+        const m = part(TO_GLASS, LENGTH - TO_GLASS);
+        const steps = [ease(part(TO_D, 600)), ease(part(TO_C, 700)), ease(clamp(m / 0.8, 0, 1))];
+        const [pitch, yaw] = [0, 1].map((i) =>
+          [VIEWS.d, VIEWS.c, VIEWS.menu].reduce((value, view, k) => lerp(value, view[i], steps[k]), VIEWS.corner[i] as number),
+        );
+        rotation.setFromEuler(new Euler(pitch, yaw, 0));
+        // The mark sinks a little when the top plate lands.
+        const hit = time - COMPLETE;
+        const shake = hit > 0 && hit < 420 ? Math.sin(hit / 34) * Math.exp(-hit / 95) * 0.09 : 0;
+        const size = lerp(0.56, 1, steps[2]);
         mark.group.quaternion.copy(rotation);
         mark.group.scale.setScalar(size);
-        mark.group.position.y = lerp(0.12, 0, settle);
-        mark.solid(ease(clamp((time - ROLL) / 500, 0, 1)));
-        mark.fade(1 - clamp(m / 0.4, 0, 1));
-        cubeAlpha = clamp(m / 0.45, 0, 1);
+        mark.group.position.y = lerp(0.14, 0, steps[2]) - shake;
+        mark.fade(1 - clamp((m - 0.1) / 0.35, 0, 1));
+        cubeAlpha = clamp(m / 0.4, 0, 1);
         zoom = size;
-        wobble = settle;
+        if (m >= 0.8) rotation.copy(FRONT);
+        wobble = ease(clamp((m - 0.3) / 0.7, 0, 1));
         labelAlpha = clamp((m - 0.82) / 0.18, 0, 1);
         if (progress === 1) menu();
       });
@@ -310,7 +320,8 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
         done,
         skip() {
           over = true;
-          morph();
+          beats.length = 0;
+          onBeat('glass');
           menu();
           tweens.get('boot')?.resolve();
           tweens.delete('boot');

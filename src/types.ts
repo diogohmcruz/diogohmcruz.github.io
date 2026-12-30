@@ -3,10 +3,13 @@ export type SectionId = 'experience' | 'projects' | 'skills' | 'about';
 /** The two lines that a cube face shows: a small label and a value. */
 export type FaceRows = Record<SectionId, [label: string, value: string][]>;
 
+/** name: the mark is complete. d, c: one letter faces the viewer. glass: the mark becomes the menu. */
+export type BootBeat = 'name' | 'd' | 'c' | 'glass';
+
 /** src/scene/index.ts exports: createScene(canvas, rows): CubeScene */
 export interface CubeScene {
-  /** Play the boot animation. `onName` fires when the name must appear. `skip` jumps to the menu. */
-  boot(onName: () => void, onMorph: () => void): { done: Promise<void>; skip(): void };
+  /** Play the boot animation. `onBeat` fires at each key moment. `skip` jumps to the menu. */
+  boot(onBeat: (beat: BootBeat) => void): { done: Promise<void>; skip(): void };
   /** Turn the cube to the face of a section, or back to the menu face (null). */
   show(section: SectionId | null): Promise<void>;
   /** The cube dissolves, and a detail screen takes its place. */

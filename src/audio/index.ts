@@ -13,16 +13,25 @@ interface Note {
   wave?: OscillatorType;
 }
 
-// The boot sound: light taps that climb while the cube rolls, then a chord when the name appears.
+// The boot sound follows the moments in src/scene/mark.ts, in seconds: the small cube lands, light taps climb
+// while it rolls, it jumps, and a low hit and a chord sound when the top plate lands.
+const LAND = 0.42;
 const ROLL = 2.3;
+const HIT = 3.49;
 const taps: Note[] = [262, 294, 330, 294, 392, 330, 440, 392, 494, 440, 587, 494, 659, 784].map((freq, i, all) => ({
-  at: (i / all.length) * ROLL,
+  at: LAND + ((i + 1) / all.length) * ROLL,
   freq,
   length: 0.1,
   gain: 0.05,
   wave: 'triangle',
 }));
-const chord: Note[] = [147, 220, 370, 554, 740].map((freq, i) => ({ at: ROLL + i * 0.04, freq, length: 1.8, gain: 0.05 }));
+const chord: Note[] = [147, 220, 370, 554, 740].map((freq, i) => ({ at: HIT + i * 0.03, freq, length: 2, gain: 0.05 }));
+const effects: Note[] = [
+  { at: LAND, freq: 190, to: 70, length: 0.3, gain: 0.16 },
+  { at: LAND, freq: 1480, length: 0.5, gain: 0.03 },
+  { at: LAND + ROLL, freq: 240, to: 720, length: 0.5, gain: 0.04 },
+  { at: HIT, freq: 130, to: 42, length: 0.55, gain: 0.3 },
+];
 
 const SOUNDS: Record<SoundName, Note[]> = {
   move: [{ at: 0, freq: 420, to: 560, length: 0.07, gain: 0.09, wave: 'triangle' }],
@@ -34,7 +43,7 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0, freq: 587, length: 0.08, gain: 0.08, wave: 'triangle' },
     { at: 0.07, freq: 370, to: 330, length: 0.16, gain: 0.09 },
   ],
-  boot: [...taps, ...chord],
+  boot: [...effects, ...taps, ...chord],
 };
 
 function load(): boolean {
