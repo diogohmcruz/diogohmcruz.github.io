@@ -265,9 +265,17 @@ links.forEach((a, i) => {
   });
 });
 
+/** A press on a label goes all the way: the cube turns, and dissolves before it stops. */
+async function visit(id: SectionId) {
+  void show(id);
+  const own = ticket;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  await new Promise((resolve) => setTimeout(resolve, still ? 0 : 600));
+  if (own === ticket && state === 'face' && !hold?.grip) void open();
+}
 menu.addEventListener('click', (event) => {
   const id = (event.target as HTMLElement).closest('button')?.dataset.section;
-  if (isSection(id)) void show(id);
+  if (isSection(id)) void visit(id);
 });
 for (const button of all<HTMLButtonElement>('button', menu)) {
   const id = button.dataset.section as SectionId;

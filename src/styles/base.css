@@ -94,7 +94,7 @@ button.key:focus-visible span { text-shadow: 0 0 .7em #fff; }
 #sound {
   position: fixed; z-index: 4; right: max(.35rem, env(safe-area-inset-right)); top: max(.35rem, env(safe-area-inset-top));
   display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
-  opacity: .2; transition: opacity 1s ease; -webkit-tap-highlight-color: transparent;
+  opacity: .1; transition: opacity 1s ease; -webkit-tap-highlight-color: transparent;
 }
 #sound:focus-visible, #sound.pressed { opacity: 1; transition-duration: .15s; }
 @media (hover: hover) { #sound:hover { opacity: 1; transition-duration: .3s; } } /* a finger leaves no hover behind */
