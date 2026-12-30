@@ -1,4 +1,6 @@
+import { END } from '../boot/times';
 import type { AudioController, SoundName } from '../types';
+import { playScore } from './boot';
 
 const STORAGE_KEY = 'dc-sound';
 
@@ -13,30 +15,7 @@ interface Note {
   wave?: OscillatorType;
 }
 
-// The boot sound follows the moments in src/scene/mark.ts, in seconds: the small cube lands, light taps climb
-// while it rolls, it jumps, and a low hit and a chord sound when it lands in the line. A soft rush goes with the spin.
-const LAND = 0.42;
-const ROLL = 1.9;
-const HIT = 3.02;
-const SPIN = 3.92;
-const taps: Note[] = [262, 294, 330, 294, 392, 330, 440, 392, 494, 440, 587, 494, 659, 784].map((freq, i, all) => ({
-  at: LAND + ((i + 1) / all.length) * ROLL,
-  freq,
-  length: 0.1,
-  gain: 0.05,
-  wave: 'triangle',
-}));
-const chord: Note[] = [147, 220, 370, 554, 740].map((freq, i) => ({ at: HIT + i * 0.03, freq, length: 2, gain: 0.05 }));
-const effects: Note[] = [
-  { at: LAND, freq: 190, to: 70, length: 0.3, gain: 0.16 },
-  { at: LAND, freq: 1480, length: 0.5, gain: 0.03 },
-  { at: LAND + ROLL, freq: 240, to: 720, length: 0.5, gain: 0.04 },
-  { at: HIT, freq: 130, to: 42, length: 0.55, gain: 0.3 },
-  { at: SPIN, freq: 330, to: 990, length: 0.6, gain: 0.03 },
-  { at: SPIN + 0.55, freq: 1175, length: 0.9, gain: 0.03 },
-];
-
-const SOUNDS: Record<SoundName, Note[]> = {
+const SOUNDS: Record<Exclude<SoundName, 'boot'>, Note[]> = {
   move: [{ at: 0, freq: 420, to: 560, length: 0.07, gain: 0.09, wave: 'triangle' }],
   select: [
     { at: 0, freq: 523, length: 0.09, gain: 0.09, wave: 'triangle' },
@@ -46,7 +25,6 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0, freq: 587, length: 0.08, gain: 0.08, wave: 'triangle' },
     { at: 0.07, freq: 370, to: 330, length: 0.16, gain: 0.09 },
   ],
-  boot: [...effects, ...taps, ...chord],
 };
 
 function load(): boolean {
@@ -84,12 +62,17 @@ function schedule(context: AudioContext, output: AudioNode, notes: Note[]) {
   }
 }
 
-/** A quiet pad under the menu: four slow voices that rise and fall at different speeds. */
-function startPad(context: AudioContext, output: AudioNode) {
+/** A quiet pad under the menu: four slow voices that rise and fall at different speeds. It starts after `delay` seconds. */
+function startPad(context: AudioContext, output: AudioNode, delay: number) {
   const filter = context.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.value = 620;
-  filter.connect(output);
+  const entry = context.createGain();
+  const start = context.currentTime + delay;
+  entry.gain.setValueAtTime(0, context.currentTime);
+  entry.gain.setValueAtTime(0, start);
+  entry.gain.linearRampToValueAtTime(1, start + 1.5);
+  filter.connect(entry).connect(output);
   const voices = [73.4, 110, 164.8, 277.2].flatMap((freq, i) => {
     const level = context.createGain();
     level.gain.value = 0.011;
@@ -113,12 +96,38 @@ function startPad(context: AudioContext, output: AudioNode) {
   return () => voices.forEach((voice) => voice.stop());
 }
 
+/** Browsers block sound before the first click or key. This is the time to find out, in ms. */
+const PATIENCE = 200;
+
 export function createAudio(): AudioController {
   let enabled = load();
   let context: AudioContext | null = null;
   // All sounds go through one node, so that "off" can cut those still in progress.
-  let output: GainNode | null = null;
+  let output: AudioNode | null = null;
   let stopPad: (() => void) | null = null;
+  let score: GainNode | null = null;
+
+  /** Resolves to true when the browser lets sounds start. */
+  async function wake(): Promise<boolean> {
+    if (!enabled) return false;
+    try {
+      context ??= new AudioContext();
+      if (context.state === 'running') return true;
+      const current = context;
+      await Promise.race([current.resume(), new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
+      return current.state === ('running' as AudioContextState);
+    } catch {
+      return false; // sound is optional
+    }
+  }
+
+  function endScore() {
+    if (!score || !context) return;
+    const old = score;
+    score = null;
+    old.gain.setTargetAtTime(0, context.currentTime, 0.04);
+    setTimeout(() => old.disconnect(), 400);
+  }
 
   return {
     get enabled() {
@@ -127,38 +136,35 @@ export function createAudio(): AudioController {
     setEnabled(on) {
       enabled = on;
       save(on);
-      if (!on) {
-        output?.disconnect();
-        output = null;
-        stopPad?.();
-        stopPad = null;
-      }
+      if (on) return;
+      endScore();
+      stopPad?.();
+      stopPad = null;
+      output?.disconnect();
+      output = null;
     },
-    play(name) {
-      if (!enabled) return;
-      try {
-        // Browsers block audio before the first user input. Drop the sound then,
-        // or it would play late, at the first click.
-        if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-        context ??= new AudioContext();
-        const current = context;
-        if (!output) {
-          output = current.createGain();
-          output.connect(current.destination);
-          stopPad = startPad(current, output);
-        }
-        const target = output;
-        if (current.state === 'running') return schedule(current, target, SOUNDS[name]);
-        const asked = performance.now();
-        current
-          .resume()
-          .then(() => {
-            if (enabled && performance.now() - asked < 300) schedule(current, target, SOUNDS[name]);
-          })
-          .catch(() => {});
-      } catch {
-        // Sound is optional.
+    wake,
+    async play(name) {
+      const boot = name === 'boot';
+      if (!enabled || !(await wake()) || !enabled || !context) return;
+      if (!output) {
+        // Many notes at the same time must not become too loud.
+        output = context.createDynamicsCompressor();
+        output.connect(context.destination);
       }
+      endScore();
+      if (boot) stopPad?.();
+      if (boot || !stopPad) stopPad = startPad(context, output, boot ? END / 1000 : 0);
+      if (name !== 'boot') return schedule(context, output, SOUNDS[name]);
+      score = context.createGain();
+      score.connect(output);
+      playScore(context, score, context.currentTime + 0.02);
+    },
+    skipBoot() {
+      if (!score || !context || !output) return;
+      endScore();
+      stopPad?.();
+      stopPad = startPad(context, output, 0);
     },
   };
 }

@@ -1,8 +1,38 @@
 import './boot.css';
 import type { CubeScene } from '../types';
 
+/** A dark screen with one small light. It waits for a key or a click. */
+export function powerOn(root: HTMLElement): Promise<void> {
+  const button = document.createElement('button');
+  button.className = 'power';
+  button.innerHTML = '<i></i><span class="keys">Press any key to start</span><span class="touch">Tap to start</span>';
+  root.append(button);
+  button.focus();
+  return new Promise((resolve) => {
+    const listeners = new AbortController();
+    const options = { capture: true, signal: listeners.signal };
+    const go = (event: Event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      listeners.abort();
+      button.remove();
+      resolve();
+    };
+    addEventListener('click', go, options);
+    addEventListener(
+      'keydown',
+      (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.key === 'Shift') return;
+        swallowRepeats(e.code);
+        go(e);
+      },
+      options,
+    );
+  });
+}
+
 /** The page part of the boot: the name, the hint, and the input that skips. The scene draws the cube. */
-export function playBoot(root: HTMLElement, scene: CubeScene): Promise<void> {
+export function playBoot(root: HTMLElement, scene: CubeScene, onSkip: () => void): Promise<void> {
   const screen = document.createElement('div');
   screen.className = 'boot';
   screen.innerHTML =
@@ -13,9 +43,13 @@ export function playBoot(root: HTMLElement, scene: CubeScene): Promise<void> {
   const listeners = new AbortController();
   const options = { capture: true, signal: listeners.signal };
   let release = 0;
-  const { done, skip } = scene.boot((beat) => {
+  const run = scene.boot((beat) => {
     name.dataset.beat = beat;
   });
+  const skip = () => {
+    onSkip();
+    run.skip();
+  };
 
   // Capture on window and stop there, so the menu never sees the input that skips.
   addEventListener('pointerdown', (e) => e.stopPropagation(), options);
@@ -51,7 +85,7 @@ export function playBoot(root: HTMLElement, scene: CubeScene): Promise<void> {
     options,
   );
 
-  return done.finally(() => {
+  return run.done.finally(() => {
     clearTimeout(release);
     listeners.abort();
     screen.remove();

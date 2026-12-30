@@ -1,5 +1,5 @@
 import { createAudio } from './audio';
-import { playBoot } from './boot';
+import { playBoot, powerOn } from './boot';
 import { cv } from './cv/data';
 import { previewRows } from './cv/preview';
 import { assemble, renderLeds } from './led';
@@ -88,7 +88,7 @@ function turnPage(id: SectionId, index: number) {
 async function show(id: SectionId | null) {
   const from = section;
   const own = ++ticket;
-  audio.play(id ? 'move' : 'back');
+  void audio.play(id ? 'move' : 'back');
   section = id;
   scene?.highlight(null);
   if (id && !scene) return open();
@@ -105,7 +105,7 @@ async function open(instant = false) {
   if (!section || state === 'screen') return;
   const id = section;
   const own = ++ticket;
-  audio.play('select');
+  void audio.play('select');
   const box = getComputedStyle(html);
   const leave = instant ? scene?.rest(id) : scene?.open();
   if (!instant && scene) await new Promise((resolve) => setTimeout(resolve, 260));
@@ -130,7 +130,7 @@ async function open(instant = false) {
 /** Screen -> section face. */
 async function close() {
   ++ticket;
-  audio.play('back');
+  void audio.play('back');
   if (!scene) {
     section = null;
     return update('menu');
@@ -156,7 +156,7 @@ function browse(step: number) {
   const before = page[section];
   turnPage(section, before + step);
   if (page[section] === before) return;
-  audio.play('move');
+  void audio.play('move');
   renderLeds(leds(section));
   void assemble(leds(section));
 }
@@ -174,7 +174,7 @@ function select(index: number, noise = true) {
   drawIcon(banner.querySelector('canvas')!, icon);
   banner.querySelector('strong')!.textContent = links[link].textContent;
   banner.querySelector('small')!.textContent = note;
-  if (noise) audio.play('move');
+  if (noise) void audio.play('move');
 }
 links.forEach((a, i) => {
   const canvas = document.createElement('canvas');
@@ -210,7 +210,7 @@ renderSound();
 sound.addEventListener('click', () => {
   audio.setEnabled(!audio.enabled);
   renderSound();
-  audio.play('select');
+  void audio.play('select');
 });
 
 const arrows: Record<string, SectionId> = { ArrowUp: 'experience', ArrowDown: 'about', ArrowLeft: 'skills', ArrowRight: 'projects' };
@@ -229,18 +229,18 @@ addEventListener('keydown', (event) => {
 });
 
 // Swipe: towards a label on the menu; left and right change the page on a screen.
-let start: { x: number; y: number } | null = null;
+let press: { x: number; y: number } | null = null;
 let swiped = false;
 addEventListener('pointerdown', (e) => {
-  start = { x: e.clientX, y: e.clientY };
+  press = { x: e.clientX, y: e.clientY };
   swiped = false;
 });
-addEventListener('pointercancel', () => (start = null));
+addEventListener('pointercancel', () => (press = null));
 addEventListener('pointerup', (e) => {
-  if (!start || state === 'boot') return;
-  const dx = e.clientX - start.x;
-  const dy = e.clientY - start.y;
-  start = null;
+  if (!press || state === 'boot') return;
+  const dx = e.clientX - press.x;
+  const dy = e.clientY - press.y;
+  press = null;
   const across = Math.abs(dx) > Math.abs(dy);
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
   const key = across ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown';
@@ -268,19 +268,24 @@ addEventListener('resize', () => {
   resizing = window.setTimeout(() => state === 'screen' && section && renderLeds(leds(section)), 120);
 });
 
+async function start(scene: CubeScene) {
+  update('boot');
+  boot.hidden = false;
+  // With the sound on, the browser wants a click or a key first: the page waits, as a console that is still off.
+  if (audio.enabled && !(await audio.wake())) await powerOn(boot);
+  void audio.play('boot');
+  await playBoot(boot, scene, audio.skipBoot);
+  boot.hidden = true;
+  update('menu');
+}
+
 const initial = location.hash.slice(1);
 if (isSection(initial)) {
   section = initial;
   update('face');
   void open(true);
 } else if (scene && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  update('boot');
-  boot.hidden = false;
-  audio.play('boot');
-  void playBoot(boot, scene).finally(() => {
-    boot.hidden = true;
-    update('menu');
-  });
+  void start(scene);
 } else {
   update('menu');
   void scene?.show(null);

@@ -15,6 +15,16 @@
   line-height: 1;
 }
 .boot-name[data-beat] { opacity: 1; }
+/* The hit of the last cube also shakes the name. */
+.boot-name[data-beat="name"] { animation: thud .9s ease-out; }
+@keyframes thud {
+  0% { transform: none; }
+  7% { transform: translateY(calc(var(--half) * .13)); }
+  20% { transform: translateY(calc(var(--half) * -.06)); }
+  36% { transform: translateY(calc(var(--half) * .03)); }
+  54% { transform: translateY(calc(var(--half) * -.012)); }
+  100% { transform: none; }
+}
 .boot-name[data-beat="glass"] { opacity: 0; }
 .boot-name span, .boot-name b { display: block; text-transform: uppercase; }
 .boot-name span {
@@ -32,3 +42,18 @@
   transform: scaleX(1.45);
 }
 .boot-hint { bottom: max(1.25rem, env(safe-area-inset-bottom)); font-size: .75rem; color: #6d6d78; }
+
+/* The console is still off: one small orange light, as on the front of the machine. */
+.power {
+  position: absolute; inset: 0; width: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem;
+  font-size: .85rem; letter-spacing: .04em; color: #8d8d99;
+}
+.power:focus-visible { outline: none; }
+.power i { width: .8rem; height: .8rem; background: #ff8a1f; box-shadow: 0 0 1.4rem .2rem rgba(255, 138, 31, .65); animation: standby 2s ease-in-out infinite; }
+.power .touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .power .keys { display: none; }
+  .power .touch { display: inline; }
+}
+@keyframes standby { 50% { opacity: .45; } }
