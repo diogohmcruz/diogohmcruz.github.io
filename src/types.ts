@@ -24,6 +24,8 @@ export interface CubeScene {
   rest(section: SectionId): void;
   /** The cube comes back from a detail screen. */
   close(): Promise<void>;
+  /** The number of the memory card at a place on the screen, on the face in front, or -1. */
+  cardAt(x: number, y: number): number;
   /** Make one label of the menu face brighter. */
   highlight(section: SectionId | null): void;
 }

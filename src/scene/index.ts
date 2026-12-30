@@ -8,13 +8,15 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
+  Raycaster,
   Scene,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { BootBeat, CubeScene, Faces, SectionId } from '../types';
-import { faceTexture, labelTexture } from './faces';
+import { cardAt, faceTexture, labelTexture } from './faces';
 import { RADIUS, glassMaterial } from './glass';
 import { COMPLETE, END, FALL, TUMBLE, TUMBLES, TUMBLE_LENGTH, whirl } from '../boot/times';
 import { createMark } from './mark';
@@ -297,6 +299,8 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
     mark.fade(0);
   }
 
+  const ray = new Raycaster();
+
   return {
     boot(onBeat) {
       const beats: [number, BootBeat][] = [
@@ -433,6 +437,12 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
       void to('tiles', 800, 0, 1, (v) => (gather = v), 100);
       void to('zoom', 380, 1.15, 1, (v) => (zoom = v));
       await to('cube', 380, 0, 1, (v) => (cubeAlpha = v));
+    },
+    cardAt(x, y) {
+      if (!current) return -1;
+      ray.setFromCamera(new Vector2((x / canvas.clientWidth) * 2 - 1, 1 - (y / canvas.clientHeight) * 2), camera);
+      const uv = ray.intersectObject(faces[current])[0]?.uv;
+      return uv ? cardAt(content[current], uv.x, 1 - uv.y) : -1;
     },
     highlight(section) {
       bright = section;

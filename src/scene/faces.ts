@@ -57,16 +57,32 @@ export const faceTexture = (title: string, face: Face) =>
     });
   });
 
-/** Memory cards seen through the glass, each with its slots and its name. More than two cards go in two lines. */
-function rack(g: CanvasRenderingContext2D, names: string[]) {
-  const lines = names.length > 2 ? 2 : 1;
-  const columns = Math.ceil(names.length / lines);
+/** The places of the memory cards on a face. More than two cards go in two lines. */
+function places(count: number) {
+  const lines = count > 2 ? 2 : 1;
+  const columns = Math.ceil(count / lines);
   const gap = 150 / columns;
   const width = (904 - gap * (columns - 1)) / columns;
   const height = lines === 1 ? 560 : 270;
-  names.forEach((name, i) => {
-    const x = 60 + (i % columns) * (width + gap);
-    const y = 235 + Math.floor(i / columns) * (height + 112);
+  return Array.from({ length: count }, (_, i) => ({
+    x: 60 + (i % columns) * (width + gap),
+    y: 235 + Math.floor(i / columns) * (height + 112),
+    width,
+    height,
+    gap,
+  }));
+}
+
+/** The number of the memory card at a place on a face, from 0 to 1, or -1. The name below a card is a part of it. */
+export function cardAt(face: Face, u: number, v: number): number {
+  if (!('cards' in face)) return -1;
+  const [px, py] = [u * 1024, v * 1024];
+  return places(face.cards.length).findIndex(({ x, y, width, height }) => px >= x && px <= x + width && py >= y && py <= y + height + 80);
+}
+
+/** Memory cards seen through the glass, each with its slots and its name. */
+function rack(g: CanvasRenderingContext2D, names: string[]) {
+  places(names.length).forEach(({ x, y, width, height, gap }, i) => {
     const body = g.createLinearGradient(x, y, x + width, y + height);
     body.addColorStop(0, 'rgba(215, 215, 235, .38)');
     body.addColorStop(1, 'rgba(190, 185, 215, .20)');
@@ -87,6 +103,6 @@ function rack(g: CanvasRenderingContext2D, names: string[]) {
       g.fillStyle = 'rgba(30, 40, 130, .45)';
       g.fillRect(left + slot * 0.12, top + slot * 0.12, slot * 0.76, slot * 0.76);
     }
-    write(g, name, x + width / 2, y + height + 50, 56, width + gap * 0.6);
+    write(g, names[i], x + width / 2, y + height + 50, 56, width + gap * 0.6);
   });
 }

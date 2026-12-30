@@ -160,8 +160,8 @@ async function show(id: SectionId | null, turned = false) {
   if (!turned) await scene?.show(id);
 }
 
-/** Section face -> screen. */
-async function open(instant = false) {
+/** Section face -> screen. `card`: the memory card that the visitor pressed. */
+async function open(instant = false, card = -1) {
   if (!section || state === 'screen') return;
   const id = section;
   const own = ++ticket;
@@ -173,6 +173,7 @@ async function open(instant = false) {
   leaving = false;
   if (own !== ticket) return;
   update('screen');
+  if (card >= 0) cards[id]?.pick(card);
   cards[id]?.load(true);
   if (id === 'projects') turnPage(page);
   panels[id].scrollTop = 0;
@@ -222,8 +223,8 @@ function browse(step: number) {
   void assemble(leds(section));
 }
 
-let pointer = 'mouse'; // the kind of the last pointer
-addEventListener('pointerdown', (e) => (pointer = e.pointerType), true);
+let pointer = { kind: 'mouse', x: 0, y: 0 }; // the last press
+addEventListener('pointerdown', (e) => (pointer = { kind: e.pointerType, x: e.clientX, y: e.clientY }), true);
 
 // "About me": slots with a banner that describes the selected one.
 const banner = document.createElement('div');
@@ -250,7 +251,7 @@ links.forEach((a, i) => {
   a.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && link !== i && select(i));
   // A finger cannot point at a link before it opens it: the first tap selects, the second tap opens.
   a.addEventListener('click', (e) => {
-    if (!e.detail || pointer === 'mouse' || tapped === i) return void (tapped = -1);
+    if (!e.detail || pointer.kind === 'mouse' || tapped === i) return void (tapped = -1);
     e.preventDefault();
     select(i);
     tapped = i;
@@ -276,7 +277,7 @@ for (const button of all<HTMLButtonElement>('button', menu)) {
   button.addEventListener('focus', () => button.matches(':focus-visible') && scene?.highlight(id));
   button.addEventListener('blur', () => scene?.highlight(null));
 }
-enter.addEventListener('click', goOn);
+enter.addEventListener('click', () => void open(false, scene?.cardAt(pointer.x, pointer.y)));
 confirm.addEventListener('click', goOn);
 back.addEventListener('click', goBack);
 previous.addEventListener('click', () => browse(-1));

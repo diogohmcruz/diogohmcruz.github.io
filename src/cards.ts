@@ -3,11 +3,19 @@ import { want } from './pictures';
 export interface Cards {
   /** Move the cursor with an arrow key. */
   move(key: string): void;
+  /** Select a file of one card, by chance. */
+  pick(card: number): void;
   /** Get the pictures. `now`: the panel opens, so its cubes come first. */
   load(now?: boolean): void;
   /** The files fly in from a place on the screen. */
   enter(from: { x: number; y: number }): void;
 }
+
+// A panel can open under a mouse that does not move. The browser then says that the mouse enters a card, but nobody pointed at it.
+let mouse = '';
+const place = (event: PointerEvent) => `${event.clientX} ${event.clientY}`;
+for (const type of ['pointermove', 'pointerdown'] as const) addEventListener(type, (event) => (mouse = place(event)), true);
+const points = (event: PointerEvent) => event.pointerType === 'mouse' && place(event) !== mouse;
 
 /** The memory cards of a panel: a cursor on the pictures, and the details of the selected file below them. */
 export function createCards(panel: HTMLElement, onMove: () => void): Cards {
@@ -59,12 +67,12 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
       select(file);
     });
     file.link.addEventListener('focus', () => select(file));
-    file.link.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && select(file));
+    file.link.addEventListener('pointerenter', (event) => points(event) && select(file));
   }
   // The pointer can be on a card but not on a file: the nearest file gets the cursor.
   for (const card of cards) {
     card.addEventListener('pointerenter', (event) => {
-      if (event.pointerType !== 'mouse' || card === current.card) return;
+      if (!points(event) || card === current.card) return;
       const distance = ({ link }: (typeof files)[number]) => {
         const box = link.parentElement!.getBoundingClientRect();
         return Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
@@ -92,6 +100,10 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
       if (!next) return;
       next.file.link.focus({ preventScroll: true });
       next.file.link.scrollIntoView({ block: 'nearest' });
+    },
+    pick(card) {
+      const own = files.filter((file) => file.card === cards[card] && file !== current);
+      if (own.length) select(own[Math.floor(Math.random() * own.length)], false);
     },
     load(now = false) {
       want([...icons(panel, '.art'), ...wide(current)], now);
