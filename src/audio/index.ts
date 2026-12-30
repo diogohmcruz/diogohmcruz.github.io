@@ -108,13 +108,13 @@ export function createAudio(): AudioController {
   let score: GainNode | null = null;
 
   /** Resolves to true when the browser lets sounds start. */
-  async function wake(): Promise<boolean> {
+  async function wake(patience = PATIENCE): Promise<boolean> {
     if (!enabled) return false;
     try {
       context ??= new AudioContext();
       if (context.state === 'running') return true;
       const current = context;
-      await Promise.race([current.resume(), new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
+      await Promise.race([current.resume(), new Promise((resolve) => setTimeout(resolve, patience))]);
       return current.state === ('running' as AudioContextState);
     } catch {
       return false; // sound is optional

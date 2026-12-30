@@ -36,8 +36,8 @@ export type SoundName = 'move' | 'select' | 'back' | 'boot';
 export interface AudioController {
   readonly enabled: boolean;
   setEnabled(on: boolean): void;
-  /** True when the browser lets sounds start. Browsers block sound before the first click or key. */
-  wake(): Promise<boolean>;
+  /** True when the browser lets sounds start, in `patience` ms. Browsers block sound before the first click or key. */
+  wake(patience?: number): Promise<boolean>;
   play(name: SoundName): Promise<void>;
   /** Stop the sound of the boot. */
   skipBoot(): void;

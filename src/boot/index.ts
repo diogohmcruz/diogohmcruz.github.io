@@ -1,33 +1,40 @@
 import './boot.css';
 import type { CubeScene } from '../types';
 
-/** A dark screen with one small light. It waits for a key or a click. */
-export function powerOn(root: HTMLElement): Promise<void> {
-  const button = document.createElement('button');
-  button.className = 'power';
-  button.innerHTML = '<i></i><span class="keys">Press any key to start</span><span class="touch">Tap to start</span>';
-  root.append(button);
-  button.focus();
+/**
+ * The console is off, and the visitor turns it on: with the sound, or without it. Browsers permit sound only after a
+ * press, so `onPress` runs during the press.
+ */
+export function powerOn(root: HTMLElement, onPress: (sound: boolean) => void): Promise<void> {
+  const screen = document.createElement('div');
+  screen.className = 'power';
+  screen.innerHTML =
+    '<button class="loud"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4v8.2M7.2 6.6a7.6 7.6 0 1 0 9.6 0"/></svg></i><span>Power on</span></button><button class="quiet"><span>Power on muted</span></button>';
+  const buttons = [...screen.querySelectorAll('button')];
+  for (const button of buttons) button.querySelector('span')!.prepend(document.querySelector('.speakers')!.cloneNode(true));
+  root.append(screen);
+  buttons[0].focus();
   return new Promise((resolve) => {
-    const listeners = new AbortController();
-    const options = { capture: true, signal: listeners.signal };
-    const go = (event: Event) => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      listeners.abort();
-      button.remove();
-      resolve();
-    };
-    addEventListener('click', go, options);
-    addEventListener(
-      'keydown',
-      (e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey || e.key === 'Shift') return;
-        swallowRepeats(e.code);
-        go(e);
-      },
-      options,
-    );
+    screen.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') swallowRepeats(e.code); // the press itself comes as a click
+      if (!e.key.startsWith('Arrow')) return;
+      e.preventDefault();
+      buttons[document.activeElement === buttons[0] ? 1 : 0].focus();
+    });
+    for (const button of buttons)
+      button.addEventListener(
+        'click',
+        () => {
+          const sound = button === buttons[0];
+          onPress(sound);
+          // The light gets bright, and the screen goes away while the first cube falls.
+          screen.classList.add(sound ? 'on' : 'on-quiet');
+          screen.inert = true;
+          setTimeout(() => screen.remove(), 700);
+          resolve();
+        },
+        { once: true },
+      );
   });
 }
 

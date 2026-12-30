@@ -61,7 +61,7 @@ html[data-state="screen"] #legend {
   top: auto; bottom: 0; padding: 2.2rem 0 max(1.1rem, env(safe-area-inset-bottom));
   background: linear-gradient(transparent, #000 45%);
 }
-html:is(:not([data-state]), [data-state="boot"]) :is(#legend, #sound) { opacity: 0; }
+html:is(:not([data-state]), [data-state="boot"]) :is(#legend, #sound) { opacity: 0; visibility: hidden; }
 .key { display: inline-flex; align-items: center; pointer-events: auto; font-size: clamp(.75rem, min(2.6vh, 3.3vw), 1.5rem); white-space: nowrap; }
 #stick { pointer-events: none; }
 /* Key names on a soft light: red to go back, green to go on. */
@@ -99,8 +99,8 @@ button.key:focus-visible span { text-shadow: 0 0 .7em #fff; }
 #sound:focus-visible, #sound.pressed { opacity: 1; transition-duration: .15s; }
 @media (hover: hover) { #sound:hover { opacity: 1; transition-duration: .3s; } } /* a finger leaves no hover behind */
 #sound:focus-visible { outline: 1px solid #777; outline-offset: -.35rem; }
-#sound svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#sound .speaker { fill: currentColor; }
+.speakers { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.speakers .speaker { fill: currentColor; }
 #sound .waves, #sound .mute { transition: opacity .3s ease; }
 #sound[aria-pressed="false"] .waves, #sound[aria-pressed="true"] .mute { opacity: 0; }
 

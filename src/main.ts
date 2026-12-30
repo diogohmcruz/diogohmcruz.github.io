@@ -470,13 +470,24 @@ addEventListener('resize', () => {
   resizing = window.setTimeout(() => state === 'screen' && section && renderLeds(leds(section)), 120);
 });
 
-async function start(scene: CubeScene) {
+/** The page waits, as a console that is off. The press that turns it on also chooses the sound. */
+async function start() {
   update('boot');
   boot.hidden = false;
-  // With the sound on, the browser wants a click or a key first: the page waits, as a console that is still off.
-  if (audio.enabled && !(await audio.wake())) await powerOn(boot);
-  void audio.play('boot');
-  await playBoot(boot, scene, audio.skipBoot);
+  await powerOn(boot, (on) => {
+    audio.setEnabled(on);
+    renderSound();
+    void audio.wake();
+  });
+  if (scene && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // The animation and its sound start together, so it waits for a slow loudspeaker.
+    await audio.wake(1500);
+    void audio.play('boot');
+    await playBoot(boot, scene, audio.skipBoot);
+  } else {
+    void audio.play('select');
+    void scene?.show(null);
+  }
   boot.hidden = true;
   update('menu');
 }
@@ -491,9 +502,4 @@ if (isSection(initial)) {
   section = history.state.section as SectionId;
   update('face');
   void scene.show(section);
-} else if (scene && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  void start(scene);
-} else {
-  update('menu');
-  void scene?.show(null);
-}
+} else void start();

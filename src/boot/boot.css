@@ -43,17 +43,37 @@
 }
 .boot-hint { bottom: max(1.25rem, env(safe-area-inset-bottom)); font-size: .75rem; color: #6d6d78; }
 
-/* The console is still off: one small orange light, as on the front of the machine. */
+/* The console is still off: a round power button with a small orange light, as on the front of the machine. */
 .power {
-  position: absolute; inset: 0; width: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem;
-  font-size: .85rem; letter-spacing: .04em; color: #8d8d99;
+  position: absolute; inset: 0; z-index: 1; background: #000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  transition: opacity .45s ease .12s;
+  -webkit-tap-highlight-color: transparent;
 }
-.power:focus-visible { outline: none; }
-.power i { width: .8rem; height: .8rem; background: #ff8a1f; box-shadow: 0 0 1.4rem .2rem rgba(255, 138, 31, .65); animation: standby 2s ease-in-out infinite; }
-.power .touch { display: none; }
-@media (hover: none) and (pointer: coarse) {
-  .power .keys { display: none; }
-  .power .touch { display: inline; }
+.power button { display: grid; justify-items: center; gap: 1.5rem; padding: .9rem 1.4rem; transition: opacity .25s ease; }
+.power button:focus-visible { outline: none; }
+.power button:focus-visible span { text-shadow: 0 0 .7em #fff; }
+.power span { display: inline-flex; align-items: center; gap: .35em; letter-spacing: .02em; }
+.power .loud { font-size: 1.35rem; font-weight: 800; }
+.power .quiet { font-size: .95rem; opacity: .5; }
+.power .quiet:focus-visible { opacity: 1; }
+@media (hover: hover) { .power .quiet:hover { opacity: 1; } }
+.power .quiet .speakers { width: 1.15rem; height: 1.15rem; }
+.power .loud .mute, .power .quiet .waves { display: none; }
+/* The button: a shallow round key, a ring with an opening, and a line. */
+.power i {
+  position: relative; width: 6.4rem; height: 6.4rem; border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, #3d3a63, #1b1933 62%, #100f20);
+  box-shadow: inset 0 .12rem .1rem rgba(190, 180, 255, .28), inset 0 -.3rem .6rem rgba(0, 0, 0, .55), 0 0 0 .34rem #07060f, 0 0 0 .4rem #2b2947, 0 0 3.6rem .5rem rgba(255, 138, 31, .26);
+  transition: transform .12s ease;
 }
-@keyframes standby { 50% { opacity: .45; } }
+.power i svg {
+  position: absolute; inset: 27%; width: 46%; height: 46%; fill: none; stroke: #ffa04a; stroke-width: 2.3; stroke-linecap: round;
+  filter: drop-shadow(0 0 .45rem rgba(255, 138, 31, .75)); animation: standby 2.6s ease-in-out infinite;
+}
+@keyframes standby { 50% { opacity: .55; } }
+.power .loud:active i, .power.on i { transform: scale(.95); }
+.power:is(.on, .on-quiet) { opacity: 0; pointer-events: none; }
+.power:is(.on, .on-quiet) i svg { animation: none; stroke: #ffe3c2; filter: drop-shadow(0 0 .8rem #ff9a3a); }
+.power.on .quiet, .power.on-quiet .loud span { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .power i svg { animation: none; } }
