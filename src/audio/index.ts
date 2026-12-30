@@ -14,10 +14,11 @@ interface Note {
 }
 
 // The boot sound follows the moments in src/scene/mark.ts, in seconds: the small cube lands, light taps climb
-// while it rolls, it jumps, and a low hit and a chord sound when the top plate lands.
+// while it rolls, it jumps, and a low hit and a chord sound when it lands in the line. A soft rush goes with the spin.
 const LAND = 0.42;
-const ROLL = 2.3;
-const HIT = 3.49;
+const ROLL = 1.9;
+const HIT = 3.02;
+const SPIN = 3.92;
 const taps: Note[] = [262, 294, 330, 294, 392, 330, 440, 392, 494, 440, 587, 494, 659, 784].map((freq, i, all) => ({
   at: LAND + ((i + 1) / all.length) * ROLL,
   freq,
@@ -31,6 +32,8 @@ const effects: Note[] = [
   { at: LAND, freq: 1480, length: 0.5, gain: 0.03 },
   { at: LAND + ROLL, freq: 240, to: 720, length: 0.5, gain: 0.04 },
   { at: HIT, freq: 130, to: 42, length: 0.55, gain: 0.3 },
+  { at: SPIN, freq: 330, to: 990, length: 0.6, gain: 0.03 },
+  { at: SPIN + 0.55, freq: 1175, length: 0.9, gain: 0.03 },
 ];
 
 const SOUNDS: Record<SoundName, Note[]> = {

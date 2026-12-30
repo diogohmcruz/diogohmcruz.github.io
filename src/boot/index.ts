@@ -13,7 +13,6 @@ export function playBoot(root: HTMLElement, scene: CubeScene): Promise<void> {
   const listeners = new AbortController();
   const options = { capture: true, signal: listeners.signal };
   let release = 0;
-  // When a letter faces the viewer, its name gets the light: D for Diogo, C for Cruz.
   const { done, skip } = scene.boot((beat) => {
     name.dataset.beat = beat;
   });

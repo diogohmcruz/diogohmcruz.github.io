@@ -45,16 +45,10 @@ const LABELS: Record<SectionId, [number, number, number]> = {
   skills: [-0.715, 0, Math.PI / 2],
   projects: [0.715, 0, -Math.PI / 2],
 };
-/**
- * The views of the boot mark, as pitch and yaw: the corner view with three equal faces, the D, the C, and a last
- * quarter turn. The glass cube looks the same after each quarter turn, so the menu can start from there.
- */
-const VIEWS = {
-  corner: [Math.atan(Math.SQRT1_2), -Math.PI / 4],
-  d: [0.07, 0.05],
-  c: [0.07, -Math.PI / 2 - 0.05],
-  menu: [0, -Math.PI],
-} as const;
+/** The view of the boot mark, with three equal faces: pitch and yaw. */
+const CORNER = [Math.atan(Math.SQRT1_2), -Math.PI / 4];
+/** The spin from the mark to the menu. It ends on a quarter turn, where the glass cube looks the same as at 0. */
+const SPIN = (-Math.PI * 3) / 2;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const { clamp, lerp } = MathUtils;
@@ -266,21 +260,17 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
     faceAlpha = gather = burst = 0;
     current = null;
     rotation.copy(FRONT);
+    cube.position.y = 0;
     mark.fade(0);
   }
 
   return {
     boot(onBeat) {
-      // Moments after the mark is complete, in ms.
-      const TO_D = COMPLETE + 620;
-      const TO_C = TO_D + 760;
-      const TO_GLASS = TO_C + 860;
-      const LENGTH = TO_GLASS + 1250;
+      const TO_GLASS = COMPLETE + 900;
+      const LENGTH = TO_GLASS + 820;
       const beats: [number, BootBeat][] = [
         [COMPLETE, 'name'],
-        [TO_D + 300, 'd'],
-        [TO_C + 330, 'c'],
-        [TO_GLASS + 80, 'glass'],
+        [TO_GLASS, 'glass'],
       ];
       const beat = (time: number) => {
         while (beats.length && time >= beats[0][0]) onBeat(beats.shift()![1]);
@@ -292,27 +282,25 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
         if (over) return;
         const time = progress * LENGTH;
         beat(time);
+        // One fast spin takes the mark to the menu. The glass takes its place when the turn is fastest.
+        const m = clamp((time - TO_GLASS) / (LENGTH - TO_GLASS), 0, 1);
+        const spin = ease(m);
+        const pitch = lerp(CORNER[0], 0, spin);
+        const yaw = lerp(CORNER[1], SPIN, spin);
+        mark.group.quaternion.copy(euler(pitch, yaw));
+        rotation.copy(euler(pitch, yaw - SPIN));
         mark.place(time);
-        const part = (from: number, length: number) => clamp((time - from) / length, 0, 1);
-        const m = part(TO_GLASS, LENGTH - TO_GLASS);
-        const steps = [ease(part(TO_D, 600)), ease(part(TO_C, 700)), ease(clamp(m / 0.8, 0, 1))];
-        const [pitch, yaw] = [0, 1].map((i) =>
-          [VIEWS.d, VIEWS.c, VIEWS.menu].reduce((value, view, k) => lerp(value, view[i], steps[k]), VIEWS.corner[i] as number),
-        );
-        rotation.setFromEuler(new Euler(pitch, yaw, 0));
-        // The mark sinks a little when the top plate lands.
+        // The mark sinks a little when the small cube lands in it.
         const hit = time - COMPLETE;
         const shake = hit > 0 && hit < 420 ? Math.sin(hit / 34) * Math.exp(-hit / 95) * 0.09 : 0;
-        const size = lerp(0.56, 1, steps[2]);
-        mark.group.quaternion.copy(rotation);
-        mark.group.scale.setScalar(size);
-        mark.group.position.y = lerp(0.14, 0, steps[2]) - shake;
-        mark.fade(1 - clamp((m - 0.1) / 0.35, 0, 1));
-        cubeAlpha = clamp(m / 0.4, 0, 1);
-        zoom = size;
-        if (m >= 0.8) rotation.copy(FRONT);
-        wobble = ease(clamp((m - 0.3) / 0.7, 0, 1));
-        labelAlpha = clamp((m - 0.82) / 0.18, 0, 1);
+        zoom = lerp(0.56, 1, spin);
+        mark.group.scale.setScalar(zoom * (1 - 0.015 * clamp(m * 5, 0, 1))); // just inside the glass
+        mark.group.position.y = lerp(0.14, 0, spin) - shake;
+        cube.position.y = mark.group.position.y;
+        mark.fade(1 - clamp((m - 0.34) / 0.24, 0, 1));
+        cubeAlpha = clamp((m - 0.28) / 0.22, 0, 1);
+        wobble = ease(clamp((m - 0.5) / 0.5, 0, 1));
+        labelAlpha = clamp((m - 0.62) / 0.3, 0, 1);
         if (progress === 1) menu();
       });
       return {
