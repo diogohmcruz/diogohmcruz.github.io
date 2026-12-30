@@ -2,14 +2,9 @@ import './boot.css';
 import type { CubeScene } from '../types';
 import { LIGHT } from './times';
 
-/**
- * One line joins the three buttons and the light: straight as a cube, round at each button. It starts at the power
- * button and goes both ways, as the current does when the console comes on.
- */
-const LINES = [
-  'M20.8 25A10.3 10.3 0 0 0 10.5 14.7V0',
-  'M20.8 25A10.3 10.3 0 0 1 10.5 35.3V77.5A9.5 9.5 0 0 1 20 87V88.6L38 90.4Q50 94.8 62 90.4L80 88.6V87A9.5 9.5 0 0 1 89.5 77.5V0',
-];
+/** One line joins the three buttons and the light: straight as a cube, round at each button. */
+const LINE =
+  'M10.5 0V14.7A10.3 10.3 0 0 1 10.5 35.3V77.5A9.5 9.5 0 0 1 20 87V88.6L38 90.4Q50 94.8 62 90.4L80 88.6V87A9.5 9.5 0 0 1 89.5 77.5V0';
 const icon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 
 /**
@@ -22,11 +17,11 @@ export function powerOn(root: HTMLElement, profile: string, onPress: (sound: boo
   screen.className = 'power';
   screen.innerHTML = `<div class="console">
     <svg class="lines" viewBox="0 0 100 112" aria-hidden="true">
-      ${['wire', 'current'].map((kind) => `<g class="${kind}">${LINES.map((d) => `<path pathLength="1" d="${d}"/>`).join('')}</g>`).join('')}
+      <path class="wire" d="${LINE}"/>
       <path class="lamp" d="M38 90.4Q50 94.8 62 90.4Q50 91.8 38 90.4Z"/>
     </svg>
     <button class="name wordmark" tabindex="-1" aria-hidden="true"><i class="aura"></i><span>Diogo</span><b>Cruz</b></button>
-    <button class="loud" aria-label="Power on"><span>Power on</span></button>
+    <button class="loud" aria-label="Power on"></button>
     <button class="quiet" aria-label="Power on muted"><span>Power on muted</span></button>
     <a class="open" href="${profile}" aria-label="LinkedIn">${icon('M6.6 10.2v7.6M6.6 6.4v.1M11 17.8v-7.6M11 13.6c0-4.4 6.6-4.6 6.6 0v4.2')}<span>LinkedIn</span></a>
   </div>`;

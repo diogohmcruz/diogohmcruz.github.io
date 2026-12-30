@@ -1,7 +1,7 @@
 // The moments of the boot, in ms. The scene and the sound both use them, so they always agree.
 
 /** Before the boot: the light of the power button comes on, and the screen gets dark again. */
-export const LIGHT = 1700;
+export const LIGHT = 1450;
 
 /** The small cube falls. */
 export const FALL = 420;

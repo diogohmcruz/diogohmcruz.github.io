@@ -39,7 +39,6 @@
 .power { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: #000; -webkit-tap-highlight-color: transparent; }
 .console {
   --u: calc(min(94vw, 84vh, 40rem) / 100);
-  --light: #ff8a2a;
   position: absolute; left: calc(50% - 50 * var(--u)); top: calc(var(--middle) - 50 * var(--u)); /* the cube falls where the name is */
   width: calc(100 * var(--u)); height: calc(100 * var(--u));
 }
@@ -48,24 +47,18 @@
 
 /* The line comes out of the dark at the top. */
 .lines { left: 0; top: 0; width: 100%; height: 112%; -webkit-mask: linear-gradient(transparent, #000 15%); mask: linear-gradient(transparent, #000 15%); }
-.wire { stroke: rgba(196, 188, 255, .3); }
-.wire path { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
-.current path { stroke: var(--light); stroke-width: .4; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.wire { stroke: rgba(196, 188, 255, .3); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 /* The orange light at the front of the console. It is off. */
 .lamp { fill: #ffb374; stroke: none; opacity: 0; }
 
-/* The name, in a circle of soft light: violet, and orange when the power is on. */
+/* The name, in a circle of soft light. */
 .name { left: calc(24 * var(--u)); top: calc(24 * var(--u)); width: calc(52 * var(--u)); height: calc(52 * var(--u)); border-radius: 50%; }
-.name.wordmark { font-size: calc(8.6 * var(--u)); }
-.name :is(span, b) { transition: color .4s; }
-.aura, .aura::before, .aura::after { position: absolute; inset: 0; border-radius: 50%; }
-.aura { inset: calc(-12 * var(--u)); animation: breathe 4.2s ease-in-out infinite; }
-.aura::before, .aura::after {
-  content: ""; transition: opacity .35s ease;
-  background: radial-gradient(closest-side, transparent 40%, rgb(var(--tint) / calc(.03 * var(--power))) 50%, rgb(var(--tint) / calc(.12 * var(--power))) 60%, rgb(var(--tint) / calc(.27 * var(--power))) 67%, rgb(var(--tint) / calc(.34 * var(--power))) 70%, rgb(var(--tint) / calc(.25 * var(--power))) 74%, rgb(var(--tint) / calc(.11 * var(--power))) 82%, rgb(var(--tint) / calc(.03 * var(--power))) 91%, transparent);
+.name.wordmark { font-size: calc(6.5 * var(--u)); }
+.aura { position: absolute; inset: calc(-12 * var(--u)); animation: breathe 4.2s ease-in-out infinite; }
+.aura::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: .8; transition: opacity .35s ease;
+  background: radial-gradient(closest-side, transparent 40%, rgb(134 112 255 / .03) 50%, rgb(134 112 255 / .12) 60%, rgb(134 112 255 / .27) 67%, rgb(134 112 255 / .34) 70%, rgb(134 112 255 / .25) 74%, rgb(134 112 255 / .11) 82%, rgb(134 112 255 / .03) 91%, transparent);
 }
-.aura::before { --tint: 134 112 255; --power: 1; opacity: .8; }
-.aura::after { --tint: 255 122 38; --power: 2; opacity: 0; }
 @keyframes breathe { 50% { opacity: .65; } }
 
 /* The three buttons. The power button is the only bright thing. */
@@ -80,42 +73,36 @@
 .quiet, .open { top: 87%; width: calc(11 * var(--u)); height: calc(11 * var(--u)); color: #fff; border: 1.5px solid rgba(255, 255, 255, .15); transition: border-color .25s; }
 .quiet { left: 10.5%; }
 .open { left: 89.5%; }
-.console :is(.quiet, .open) svg { width: 44%; height: auto; stroke-width: 1.8; opacity: .3; transition: opacity .25s; }
+/* Their icons and names are for the mouse and the keyboard. */
+.console :is(.quiet, .open) svg { width: 44%; height: auto; stroke-width: 1.8; opacity: 0; transition: opacity .25s; }
 .quiet .waves { display: none; }
-/* The names of the buttons are for the mouse and the keyboard. */
 .console > :not(.name) > span {
   position: absolute; top: calc(100% + .6rem); white-space: nowrap; font-size: .9rem; color: #d9d5ee;
   opacity: 0; translate: 0 -.25rem; transition: opacity .2s, translate .2s; pointer-events: none;
 }
-.console > .loud > span { top: auto; left: calc(100% + 5 * var(--u)); translate: -.25rem 0; }
 .console > :focus-visible { outline: none; }
 .console > :focus-visible > span { opacity: 1; translate: none; }
 .console > .loud:focus-visible { outline: 2px solid #fff; outline-offset: .3rem; }
 .console > :is(.quiet, .open):focus-visible { border-color: #fff; }
 .console > :focus-visible svg { opacity: 1; }
 @media (hover: hover) {
-  .console > :hover > span, .name:hover ~ .loud > span { opacity: 1; translate: none; }
+  .console > :not(.name):hover > span { opacity: 1; translate: none; }
   .console > :is(.quiet, .open):hover { border-color: rgba(255, 255, 255, .8); }
   .console > :is(.quiet, .open):hover svg { opacity: 1; }
   .name:hover ~ .loud, .loud:hover { filter: brightness(1.08) drop-shadow(0 0 calc(3 * var(--u)) rgba(190, 180, 255, .7)); }
-  .name:hover .aura::before, .console:has(.loud:hover) .aura::before { opacity: 1.0; filter: brightness(1.35); }
+  .name:hover .aura::before, .console:has(.loud:hover) .aura::before { opacity: 1; filter: brightness(1.35); }
 }
 .loud:active, .name:active ~ .loud { scale: .94; }
 
-/* Power: a current goes along the line, the light and the circle get orange, and the circle opens until the screen is black. */
-.on .loud { scale: .94; animation: leave .4s ease .95s forwards; }
-.on :is(.quiet, .open), .on .console > :not(.name) > span { opacity: 0; transition: opacity .3s; }
-.on .lines { animation: leave .45s ease 1s forwards; }
-.on .current path { opacity: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 3px var(--light)); transition: stroke-dashoffset .95s cubic-bezier(.35, .1, .4, 1); }
-.on .current path:first-child { transition-duration: .4s; }
-.on .lamp { opacity: 1; filter: drop-shadow(0 0 2px var(--light)) drop-shadow(0 0 7px var(--light)); transition: opacity .4s ease .3s; }
-.on .aura { animation: open .75s cubic-bezier(.6, 0, .8, .5) .95s forwards; }
-.on .aura::before { opacity: 0; transition: opacity .6s ease .35s; }
-.on .aura::after { opacity: 1; transition: opacity .55s ease .35s; }
-.on .name span { color: #ffd9b3; }
-.on .name :is(span, b) { animation: leave .4s ease 1s forwards; }
+/* Power: the orange light comes on. Then the rest gets dark, and the light goes last. */
+.on .loud { scale: .94; animation: leave .4s ease .75s forwards; }
+.on :is(.quiet, .open) { opacity: 0; transition: opacity .3s; }
+.on .lamp { opacity: 1; filter: drop-shadow(0 0 1.5px #ff8a2a) drop-shadow(0 0 5px #ff8a2a) drop-shadow(0 0 12px #ff8a2a); transition: opacity .5s ease .08s; }
+.on .wire { animation: leave .45s ease .8s forwards; }
+.on .lines { animation: leave .4s ease 1.05s forwards; }
+.power.on .console .aura::before { opacity: 0; transition: opacity .5s ease .75s; }
+.on .name :is(span, b) { animation: leave .4s ease .8s forwards; }
 @keyframes leave { to { opacity: 0; } }
-@keyframes open { 60% { opacity: .8; } to { opacity: 0; scale: 3.4; } }
 @media (prefers-reduced-motion: reduce) {
   .aura { animation: none; }
   .on .console { opacity: 0; transition: opacity .25s ease .25s; }
