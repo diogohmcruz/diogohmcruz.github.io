@@ -1,7 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Manual start only. Do NOT add a "push" trigger or run this workflow until the
-# placeholder data in src/cv/data.ts is replaced with real data.
+# Manual start only: a push does not publish the site.
 on:
   workflow_dispatch:
 
