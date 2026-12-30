@@ -271,13 +271,15 @@ addEventListener('pointermove', (e) => {
   if (!hold.moving) {
     const turns = (state === 'menu' || state === 'face') && !leaving;
     if (!turns || Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 5 : 9)) return;
-    // The way starts here, so the cube does not jump.
-    hold = { ...hold, x: e.clientX, y: e.clientY, moving: true };
+    hold.moving = true;
     html.setPointerCapture(e.pointerId);
     html.dataset.hold = '';
     scene.highlight(null);
-    scene.grab(Math.abs(dx) > Math.abs(dy));
+    scene.grab();
   } else scene.drag(dx / halfSide(), dy / halfSide());
+  // The next movement starts here.
+  hold.x = e.clientX;
+  hold.y = e.clientY;
   hold.trail = [...hold.trail.filter((p) => e.timeStamp - p.time < 100), { x: e.clientX, y: e.clientY, time: e.timeStamp }];
 });
 function drop(e: PointerEvent) {

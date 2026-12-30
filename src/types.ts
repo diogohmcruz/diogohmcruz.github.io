@@ -13,9 +13,9 @@ export interface CubeScene {
   boot(onBeat: (beat: BootBeat) => void): { done: Promise<void>; skip(): void };
   /** Turn the cube to the face of a section, or back to the menu face (null). */
   show(section: SectionId | null): Promise<void>;
-  /** The visitor takes the cube. It stops, and then turns round one axis only: across, or up and down. */
-  grab(across: boolean): void;
-  /** Turn the cube by hand. `x` and `y` are the way from the place of the grab, in half sides of the cube. */
+  /** The visitor takes the cube, and it stops. */
+  grab(): void;
+  /** Turn the cube by hand in all directions. `x` and `y` are the way from the last call, in half sides of the cube. */
   drag(x: number, y: number): void;
   /** Let the cube go, with a speed in half sides per second. It turns to the nearest face, which is the result. */
   release(x: number, y: number): SectionId | null;

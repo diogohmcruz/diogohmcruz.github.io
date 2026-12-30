@@ -26,8 +26,6 @@ const FOV = 30;
 const euler = (x: number, y: number, z = 0) => new Quaternion().setFromEuler(new Euler(x, y, z));
 const FRONT = euler(0, 0);
 const QUARTER_TURN = Math.PI / 2;
-/** The largest lean of the cube, in radians. */
-const LEAN = 0.2;
 /** Cube rotation that brings the face of each section to the camera. */
 const TURNS: Record<SectionId, Quaternion> = {
   experience: euler(Math.PI / 2, 0), // top face
@@ -42,8 +40,22 @@ export const TITLES: Record<SectionId, string> = {
   skills: 'Skills',
   about: 'About me',
 };
-/** The faces that a hand can bring to the front. Up and down turns round x, across turns round y: first -90, then +90 degrees. */
-const SIDES: Record<'x' | 'y', [SectionId, SectionId]> = { x: ['about', 'experience'], y: ['projects', 'skills'] };
+/** The faces that can stay in front: the menu (null) and the sections. The face at the back is empty. */
+const PLACES = [null, ...IDS];
+const turnOf = (id: SectionId | null) => (id ? TURNS[id] : FRONT);
+const VIEWER = new Vector3(0, 0, 1);
+const NORMALS = new Map(PLACES.map((id) => [id, VIEWER.clone().applyQuaternion(turnOf(id).clone().invert())]));
+/** How far a face is from the front, in quarter turns: 0 is in front, 1 is at the side, 2 is at the back. */
+const away = (id: SectionId | null, turn: Quaternion) =>
+  NORMALS.get(id)!.clone().applyQuaternion(turn).angleTo(VIEWER) / QUARTER_TURN;
+/** The faces, with the nearest one first. */
+const nearest = <T extends SectionId | null>(turn: Quaternion, places: T[]) =>
+  places.map((id) => ({ id, angle: away(id, turn) })).sort((a, b) => a.angle - b.angle);
+/** The turn of a ball under a hand that moves by x and y. A point in front stays under the hand. */
+const roll = (x: number, y: number) => {
+  const angle = Math.hypot(x, y);
+  return new Quaternion().setFromAxisAngle(new Vector3(y, x, 0).divideScalar(angle || 1), angle);
+};
 /** A label on each edge of the menu face: x, y, and its turn. */
 const LABELS: Record<SectionId, [number, number, number]> = {
   experience: [0, 0.71, 0],
@@ -144,11 +156,7 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
   let burst = 0;
   let current: SectionId | null = null;
   let bright: SectionId | null = null;
-  // The hand of the visitor.
-  let axis: 'x' | 'y' = 'y';
-  let place = 0; // quarter turns round the axis: 0 is the menu face
-  let start = 0; // the place at the grab
-  const lean = { x: 0, y: 0 }; // the cube gives way a little where it cannot turn
+  let home: SectionId | null = null; // the last face that was in front while the visitor turns the cube
   const glow: Record<SectionId, number> = { experience: 1, projects: 1, skills: 1, about: 1 };
 
   const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -191,9 +199,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
       Math.sin(time * 0.61 + 1) * 0.15 * wobble,
       Math.sin(time * 0.97 + 0.5) * 0.088 * wobble,
     );
-    const [lookX, lookY] = [sway.x + lean.x * 0.5, sway.y + lean.y * 0.5];
-    sway.x += lean.x;
-    sway.y += lean.y;
     swayTurn.setFromEuler(sway);
     cube.quaternion.copy(swayTurn).multiply(rotation);
     cube.scale.copy(stretch).multiplyScalar(zoom);
@@ -204,7 +209,7 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
     body.visible = cubeAlpha > 0;
     glass.uniforms.fade.value = cubeAlpha;
     // A small lean of the cube moves the reflections a lot. They also move slowly on their own.
-    glass.uniforms.lean.value.set(lookY * 4.5 + Math.sin(time * 0.31) * 0.12, -lookX * 4.5 + Math.cos(time * 0.23) * 0.12);
+    glass.uniforms.lean.value.set(sway.y * 4.5 + Math.sin(time * 0.31) * 0.12, -sway.x * 4.5 + Math.cos(time * 0.23) * 0.12);
     glass.uniforms.eye.value.copy(eye.copy(camera.position).applyMatrix4(inverse.copy(body.matrixWorld).invert()));
     glass.uniforms.toWorld.value.setFromMatrix4(inverse.makeRotationFromQuaternion(cube.quaternion));
     // The blocks do not turn with the cube, so the shader needs the way from one to the other.
@@ -278,27 +283,14 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
     return tween('turn', length, (t) => rotation.slerpQuaternions(from, target, ease(t)), delay);
   }
 
-  /** The cube between the menu face and a section: the labels go, the blocks come together, and then the text comes. */
-  function pose(value: number) {
-    place = value;
-    rotation.copy(axis === 'x' ? euler(value * QUARTER_TURN, 0) : euler(0, value * QUARTER_TURN));
-    const near = SIDES[axis][value > 0 ? 1 : 0];
-    if (value && current !== near) tiles.use((current = near));
-    const part = Math.abs(value);
-    labelAlpha = clamp(1 - part * 2.5, 0, 1);
+  /** What the cube shows at any turn. Near a section the labels go, the blocks come together, and then the text comes. */
+  function look() {
+    const [first, second] = nearest(rotation, IDS);
+    const part = clamp(second.angle - first.angle, 0, 1); // 0 between two sections, so the blocks can change there
+    if (part > 0.01 && current !== first.id) tiles.use((current = first.id));
+    labelAlpha = clamp(1 - away(null, rotation) * 2.5, 0, 1);
     gather = clamp((part - 0.1) / 0.8, 0, 1);
     faceAlpha = clamp((part - 0.7) / 0.25, 0, 1);
-  }
-
-  /** The cube stands straight again, with a small swing. */
-  function straighten() {
-    const { x, y } = lean;
-    if (!x && !y) return;
-    void tween('lean', 480, (t) => {
-      const rest = t === 1 ? 0 : Math.cos(t * Math.PI * 1.5) * (1 - t) ** 2;
-      lean.x = x * rest;
-      lean.y = y * rest;
-    });
   }
 
   function menu() {
@@ -376,7 +368,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
       if (disposed) return;
       burst = 0;
       mark.fade(0);
-      straighten();
       void to('cube', 200, cubeAlpha, 1, (v) => (cubeAlpha = v));
       void to('zoom', 200, zoom, 1, (v) => (zoom = v));
       void to('wobble', 400, wobble, 1, (v) => (wobble = v));
@@ -395,43 +386,40 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
         await turnTo(FRONT, 660, 60);
       }
     },
-    grab(across) {
-      for (const key of ['turn', 'labels', 'tiles', 'face', 'lean']) {
+    grab() {
+      for (const key of ['turn', 'labels', 'tiles', 'face']) {
         tweens.get(key)?.resolve();
         tweens.delete(key);
       }
       void to('wobble', 200, wobble, 0.2, (v) => (wobble = v));
-      // Away from the menu face, the cube can only go on round the same axis.
-      const angle = (part: 'x' | 'y') => (2 * Math.atan2(rotation[part], rotation.w)) / QUARTER_TURN;
-      const [x, y] = [angle('x'), angle('y')];
-      axis = Math.abs(x) > 0.02 ? 'x' : Math.abs(y) > 0.02 || across ? 'y' : 'x';
-      start = place = axis === 'x' ? x : y;
-      run();
+      home = nearest(rotation, PLACES)[0].id;
     },
     drag(x, y) {
-      const [along, side] = axis === 'x' ? [y, x] : [x, y];
-      // The face stays under the finger: a point on it moves by the angle times the half side.
-      const way = start + along / QUARTER_TURN;
-      pose(clamp(way, -1, 1));
-      const give = (v: number) => LEAN * Math.tanh((v * 0.6) / LEAN);
-      lean[axis] = give((way - place) * QUARTER_TURN);
-      lean[axis === 'x' ? 'y' : 'x'] = give(side * 0.5);
+      rotation.premultiply(roll(x, y)).normalize();
+      look();
+      const [near] = nearest(rotation, PLACES);
+      if (near.angle < 0.13) home = near.id;
       run();
     },
     release(x, y) {
-      const speed = (axis === 'x' ? y : x) / QUARTER_TURN;
-      // A quarter of the way is enough, and a fast movement needs less. It never goes past the next face.
-      const goal = Math.round(place + (place - start) + speed * 0.22);
-      const target = clamp(goal, Math.floor(place), Math.ceil(place));
-      const from = place;
-      void tween('turn', 180 + 380 * Math.abs(target - from), (t) => pose(lerp(from, target, 1 - (1 - t) ** 3)));
+      // A quarter of the way to the next face is enough, and a fast movement needs less.
+      const reach = Math.min(0.22, 1 / Math.hypot(x, y));
+      const goal = roll(x * reach, y * reach).multiply(rotation);
+      const own = away(home, goal);
+      const [other] = nearest(goal, PLACES.filter((id) => id !== home));
+      // Near the empty face at the back no other face is close, and the cube goes back to the last one.
+      const target = own < 0.25 || (other.angle > 0.8 && own < other.angle + 0.05) ? home : other.id;
+      const from = rotation.clone();
+      const end = turnOf(target);
+      void tween('turn', Math.min(700, 180 + (380 * from.angleTo(end)) / QUARTER_TURN), (t) => {
+        rotation.slerpQuaternions(from, end, 1 - (1 - t) ** 3);
+        look();
+      });
       void to('wobble', 700, wobble, 1, (v) => (wobble = v));
-      straighten();
-      return target ? SIDES[axis][target > 0 ? 1 : 0] : null;
+      return target;
     },
     async open() {
       if (disposed) return;
-      straighten();
       void to('burst', 460, 0, 1, (v) => (burst = v));
       void to('zoom', 420, zoom, 1.22, (v) => (zoom = v));
       await to('cube', 420, cubeAlpha, 0, (v) => (cubeAlpha = v));
