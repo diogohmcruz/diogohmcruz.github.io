@@ -31,7 +31,8 @@ const CURVE = 0.72; // radius of the letters at the front edge, on the outside
 const BEND = 0.26; // the same on the inside, at the top
 const NOOK = 0.1; // and at the bottom
 const BAR = 0.45; // height of the bar at the top of the letters
-const FRONT = 0.46; // width of the letters at the front edge
+const FRONT = 0.46; // width of the "D" at the front edge
+const BACK = 0.54; // width of the "C" at the same edge: it is open, so it needs more
 const SLIT = (1 - FRONT - INNER) / 2; // where the two halves of the bar of the "D" meet
 const DEPTH = 0.15; // thickness of the finished line
 const TILE = 0.015; // thickness of the line while the small cube draws it
@@ -100,7 +101,7 @@ const outlines = (finished: boolean): Point[][] => {
   const a = INNER;
   const [left, right, up, down]: Point[] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
   const [curve, high, low] = finished ? [CURVE, BEND, NOOK] : [0, 0, 0];
-  const side = finished ? 1 - FRONT : a; // the inside of the letters, from the front edge
+  const [side, back] = finished ? [1 - FRONT, 1 - BACK] : [a, a]; // the inside of the letters at the front edge
   const bar = finished ? BAR - 1 : -1;
   const [slit, slot] = finished ? [SLIT, SLIT] : [-a, a];
   const end = finished ? 1 : -a;
@@ -112,7 +113,7 @@ const outlines = (finished: boolean): Point[][] => {
     ],
     [
       [1, 1], ...bend([-1, 1], right, up, curve), ...bend([-1, -1], down, right, curve), [end, -1], [end, bar],
-      ...bend([-side, bar], right, down, high), ...bend([-side, a], up, right, low), [1, a],
+      ...bend([-back, bar], right, down, high), ...bend([-back, a], up, right, low), [1, a],
     ],
   ];
 };
