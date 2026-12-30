@@ -10,7 +10,7 @@ html.js .cards .help { margin-bottom: 1.1rem; }
 html.js .rack { display: grid; grid-template-columns: repeat(var(--across), max-content); justify-content: center; gap: calc(var(--tile-size) * .4) calc(var(--tile-size) * .55); }
 
 /* The letter of the card, its name, and the number of files. The card without the cursor is dark. */
-html.js .card { opacity: .6; transition: opacity .18s; }
+html.js .card { width: calc(var(--tile-size) * 3.34); opacity: .6; transition: opacity .18s; }
 html.js .card.on { opacity: 1; }
 html.js .card h3 { display: flex; align-items: center; gap: .55em; margin: 0 0 calc(.35rem + var(--tile-size) * .16); font-size: clamp(.68rem, calc(var(--tile-size) * .24), 1rem); font-weight: 800; }
 html.js .card h3 b { font-size: 1.75em; line-height: 1; }
@@ -96,6 +96,7 @@ html.js .info li::before { content: ""; position: absolute; left: 0; top: .55em;
   html.js .info article:not(.on) { display: none; }
 }
 @media (max-width: 40rem) {
+  html.js .card h3 i { display: none; } /* no room for the number */
   html.js .info h4 { font-size: 1.02rem; }
   html.js .info .line, html.js .info .more { font-size: .87rem; }
   html.js .picture { width: 3rem; height: 3rem; }

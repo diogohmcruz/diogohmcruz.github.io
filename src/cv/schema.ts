@@ -6,10 +6,12 @@ export interface CV {
   links: { label: string; url: string }[];
   /** The first memory card of the Experience screen. `icon` is a name from src/cv/icons.ts, or a slug from https://simpleicons.org. */
   experience: { role: string; company: string; period: string; icon: string; summary: string; highlights: string[]; stack?: string[] }[];
+  /** The second memory card of the Experience screen: the projects at work. `name` is a short name for the skills. */
+  keyProjects: { name: string; icon: string; title: string; client: string; highlights: string[]; stack: string[] }[];
   /** The other memory cards of the Experience screen. Each group is one card, and one section of the PDF. */
   records: { group: string; items: Entry[] }[];
-  /** `name` is short, for the dot display. `title` is the full name. */
-  projects: { name: string; title: string; client: string; highlights: string[]; stack: string[]; url?: string }[];
+  /** The Projects screen: public repositories, one on each page. The PDF has the first four only. */
+  repositories: { name: string; about: string; period: string; highlights: string[]; stack: string[]; url: string; demo?: string }[];
   /** Each group is one memory card of the Skills screen, with 12 places. `area` groups the skills in the PDF. */
   skills: { group: string; items: Skill[] }[];
 }
@@ -22,7 +24,7 @@ export interface Entry {
   note?: string;
   url?: string;
 }
-/** The page finds where a skill was used: it looks for `name` in the `stack` of each job and project. */
+/** The page finds where a skill was used: it looks for `name` in the `stack` of each job, project and repository. */
 export interface Skill {
   name: string;
   icon: string;

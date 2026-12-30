@@ -52,7 +52,7 @@ export const cv: CV = {
       company: 'Critical TechWorks',
       period: 'Nov 2019 - Feb 2025',
       icon: 'car',
-      summary: 'Four projects in full-stack development and cloud migration, three of them for BMW (see Projects).',
+      summary: 'Four projects in full-stack development and cloud migration, three of them for BMW (see Key projects).',
       highlights: [
         'Led the development of a defect management platform for manufacturing plants, with a CQRS architecture on Apache Kafka.',
         'Migrated the global vehicle status platform to the cloud. It supports more than 1 million vehicle reports per day.',
@@ -109,9 +109,10 @@ export const cv: CV = {
       ],
     },
   ],
-  projects: [
+  keyProjects: [
     {
       name: 'Vehicle Status UI',
+      icon: 'monitor',
       title: 'Global Vehicle Status: UI Modernization and UX Improvement',
       client: 'BMW',
       highlights: [
@@ -122,6 +123,7 @@ export const cv: CV = {
     },
     {
       name: 'Vehicle Status Cloud',
+      icon: 'upload',
       title: 'Global Vehicle Status: Cloud Migration',
       client: 'BMW',
       highlights: [
@@ -133,6 +135,7 @@ export const cv: CV = {
     },
     {
       name: 'Defect Management',
+      icon: 'warning',
       title: 'Real-Time Defect Management Platform',
       client: 'BMW',
       highlights: [
@@ -145,6 +148,7 @@ export const cv: CV = {
     },
     {
       name: 'Learning and Events',
+      icon: 'book',
       title: 'Enterprise Learning and Events Platform',
       client: 'Critical TechWorks',
       highlights: [
@@ -153,16 +157,110 @@ export const cv: CV = {
       ],
       stack: ['Java 17', 'Quarkus', 'Angular', 'PostgreSQL', 'Jenkins'],
     },
+  ],
+  repositories: [
+    {
+      name: 'Mini Stock Market',
+      about: 'A small stock market, to study multithreading',
+      period: '2025 - 2026',
+      highlights: [
+        'Each trader is a thread that buys and sells stocks at the same time as the others.',
+        'OpenTelemetry sends traces, metrics and logs to Grafana.',
+        'The REST API has OpenAPI documentation, and GitHub Actions builds and tests each change.',
+      ],
+      stack: ['Java', 'Spring Boot', 'OpenTelemetry', 'Grafana', 'OpenAPI', 'GitHub Actions'],
+      url: 'https://github.com/diogohmcruz/MiniStockMarket',
+    },
+    {
+      name: 'Tower Dungeon',
+      about: 'A real-time idle game, inspired by the manga Tower Dungeon',
+      period: '2025 - 2026',
+      highlights: [
+        'The back end runs the combat and the resources of the game in scheduled loops.',
+        'WebSockets send the state of the game to all players in real time.',
+        'The front end uses Angular with signals.',
+      ],
+      stack: ['Java', 'Spring Boot', 'WebFlux', 'WebSockets', 'Angular', 'TypeScript'],
+      url: 'https://github.com/diogohmcruz/TowerDungeon',
+    },
+    {
+      name: 'Hand Detection',
+      about: 'Finds a hand in the picture of a webcam and reads its signals',
+      period: '2018 - 2019',
+      highlights: ['Recognizes the numbers from 0 to 5, the OK signal and the "cool" signal.', 'More than 50 stars on GitHub.'],
+      stack: ['Python', 'OpenCV'],
+      url: 'https://github.com/diogohmcruz/Hand-Detection',
+    },
     {
       name: 'DeepDip',
-      title: 'An agent that plays no-press Diplomacy',
-      client: 'University of Porto',
+      about: 'An agent that plays the board game Diplomacy, from my master’s thesis',
+      period: '2019',
       highlights: [
-        'Developed a deep reinforcement learning agent for the board game Diplomacy, for my master’s thesis.',
-        'Published a paper about an OpenAI Gym environment for Diplomacy.',
+        'Uses deep reinforcement learning to decide its orders in no-press Diplomacy.',
+        'Includes a new OpenAI Gym environment for the game, with three variants.',
       ],
-      stack: ['Python', 'OpenAI Gym'],
+      stack: ['Python', 'OpenAI Gym', 'Java'],
       url: 'https://github.com/diogohmcruz/DeepDip',
+    },
+    {
+      name: 'img2ascii',
+      about: 'Changes an image into ASCII art',
+      period: '2025',
+      highlights: [
+        'Selects each character by the brightness of the pixels.',
+        'Finds the edges with Sobel gradients and a Difference of Gaussians filter.',
+      ],
+      stack: ['Python'],
+      url: 'https://github.com/diogohmcruz/img2ascii',
+    },
+    {
+      name: 'Diamond Screensaver',
+      about: 'An animated grid of diamonds that runs in the browser',
+      period: '2025',
+      highlights: [],
+      stack: ['TypeScript', 'Sass'],
+      url: 'https://github.com/diogohmcruz/DiamondScreensaver',
+      demo: 'https://diogohmcruz.github.io/DiamondScreensaver/',
+    },
+    {
+      name: 'Wall Follower',
+      about: 'A simple robot that follows a wall',
+      period: '2018',
+      highlights: ['Reads its laser sensors to stay near the wall, on the inside and on the outside of a map.'],
+      stack: ['Python', 'ROS', 'STDR Simulator'],
+      url: 'https://github.com/diogohmcruz/wall_follower',
+    },
+    {
+      name: 'Asteroids Evolution',
+      about: 'Space ships that learn to dodge asteroids',
+      period: '2017 - 2018',
+      highlights: ['A genetic algorithm copies the best ships to the next generation, and mixes and mutates the others.'],
+      stack: ['Java', 'libGDX'],
+      url: 'https://github.com/diogohmcruz/Asteroids-Evolution',
+    },
+    {
+      name: 'Shiftago',
+      about: 'The board game Shiftago in 3D, in the browser',
+      period: '2017 - 2019',
+      highlights: ['WebGL draws the board, and a Prolog program has the rules of the game.'],
+      stack: ['JavaScript', 'WebGL', 'Prolog'],
+      url: 'https://github.com/diogohmcruz/Shiftago',
+    },
+    {
+      name: 'Unknown Space Exploration',
+      about: 'A team of agents that explores an unknown area with obstacles',
+      period: '2017 - 2018',
+      highlights: [],
+      stack: ['Java', 'JADE', 'Repast'],
+      url: 'https://github.com/diogohmcruz/Unknown-Space-Exploration',
+    },
+    {
+      name: 'Beginner Vuforia',
+      about: 'Three small projects to learn augmented reality with Vuforia',
+      period: '2018',
+      highlights: ['A weather board, a video player and a game with balloons.'],
+      stack: ['C#', 'Unity', 'Vuforia'],
+      url: 'https://github.com/diogohmcruz/Beginner-Vuforia',
     },
   ],
   skills: [

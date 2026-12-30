@@ -26,7 +26,8 @@ Other commands:
 All CV data is in `src/cv/data.ts`. The file `src/cv/schema.ts` shows the fields.
 The site and the PDF both use this data.
 
-- `experience` is the first memory card of the Experience screen. Each group in `records` is one more card.
+- `experience` and `keyProjects` are the first two memory cards of the Experience screen. Each group in `records` is one more card.
+- `repositories` is the Projects screen: public GitHub repositories, one on each page. The PDF has the first four only.
 - Each group in `skills` is one memory card of the Skills screen. Use a maximum of six groups with 12 skills.
 - The page finds where a skill was used: it looks for the name of the skill in each `stack`. Use the same name in both places.
 

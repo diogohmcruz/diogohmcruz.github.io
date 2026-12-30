@@ -17,6 +17,7 @@ const panel = (id: SectionId, heading: string, help: string, body: string, attri
 
 const link = (url: string) => `<a href="${esc(url)}">${esc(url.replace(/^https?:\/\/(www\.)?/, '').split('?')[0])}</a>`;
 const list = (items: string[], className = '') => `<ul${className && ` class="${className}"`}>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
+const stack = (items: string[]) => `<p class="stack">${esc(items.join(' · '))}</p>`;
 
 /** One file on a memory card. `box` is a short value in a frame, and `more` is the text below. */
 interface File {
@@ -77,7 +78,17 @@ export function renderCv(cv: CV): string {
         title: job.role,
         box: job.period,
         line: job.company,
-        more: `<p>${esc(job.summary)}</p>${list(job.highlights)}${job.stack ? `<p class="stack">${esc(job.stack.join(' · '))}</p>` : ''}`,
+        more: `<p>${esc(job.summary)}</p>${list(job.highlights)}${job.stack ? stack(job.stack) : ''}`,
+      })),
+    },
+    {
+      name: 'Key projects',
+      files: cv.keyProjects.map((project) => ({
+        icon: project.icon,
+        title: project.title,
+        box: project.client,
+        line: 'Critical TechWorks',
+        more: `${list(project.highlights)}${stack(project.stack)}`,
       })),
     },
     ...cv.records.map(({ group, items }) => ({
@@ -92,19 +103,21 @@ export function renderCv(cv: CV): string {
     })),
   ]);
 
-  const projects = cv.projects
+  const projects = cv.repositories
     .map(
-      (project) =>
-        `<article>${label(`Project for ${project.client}`)}${led('h3', project.name)}<p class="text">${esc(project.title)}</p>` +
-        `${label('Built with')}<ul class="values">${project.stack.map((item) => `<li>${led('span', item, 'dim')}</li>`).join('')}</ul>` +
-        `${list(project.highlights, 'text')}${project.url ? `<p class="text">${link(project.url)}</p>` : ''}</article>`,
+      (repo, i, all) =>
+        `<article>${label(`GitHub repository ${i + 1} of ${all.length}`)}${led('h3', repo.name)}<p class="text">${esc(repo.about)} (${esc(repo.period)})</p>` +
+        `${label('Built with')}<ul class="values">${repo.stack.map((item) => `<li>${led('span', item, 'dim')}</li>`).join('')}</ul>` +
+        `${repo.highlights.length ? list(repo.highlights, 'text') : ''}<p class="text">${link(repo.url)}</p>` +
+        `${repo.demo ? `<p class="text">Try it: ${link(repo.demo)}</p>` : ''}</article>`,
     )
     .join('');
 
   // A skill was used where its name is in the stack. "Java 21" in a stack is the skill "Java".
   const places = [
     ...cv.experience.map(({ company, stack }) => ({ name: company, stack: stack ?? [] })),
-    ...cv.projects.map(({ name, client, stack }) => ({ name: `${name} (${client})`, stack })),
+    ...cv.keyProjects,
+    ...cv.repositories,
   ];
   const used = (skill: string) =>
     places.filter(({ stack }) => stack.some((item) => item.replace(/ \d+$/, '') === skill)).map(({ name }) => name);
@@ -138,7 +151,7 @@ export function renderCv(cv: CV): string {
 
   return [
     experience,
-    panel('projects', 'Projects', `Projects by ${cv.name}.`, projects, 'class="panel pages"'),
+    panel('projects', 'Projects', `The public code of ${cv.name}.`, projects, 'class="panel pages"'),
     skills,
     panel('about', 'About me', 'Select a link, or download the CV.', about),
   ].join('\n');

@@ -65,13 +65,13 @@ function heading(title, firstBlockHeight) {
 }
 
 /** Writes a section of entries. No entry is split between two pages. */
-function section(title, entries, measure, draw) {
+function section(title, entries, measure, draw, gap = 4) {
   if (entries.length === 0) return;
   heading(title, measure(entries[0]));
   for (const entry of entries) {
     ensureSpace(measure(entry));
     draw(entry);
-    doc.y += 4;
+    doc.y += gap;
   }
 }
 
@@ -128,19 +128,27 @@ section(
 );
 
 section(
-  'Projects',
-  cv.projects,
+  'Key projects',
+  cv.keyProjects,
   (project) =>
-    heightOf(`${project.title} - ${project.client}`, BOLD, TITLE_SIZE) +
-    bulletsHeight(project.highlights) +
-    heightOf(stackLine(project.stack)) +
-    (project.url ? heightOf(readableUrl(project.url)) : 0),
+    heightOf(`${project.title} - ${project.client}`, BOLD, TITLE_SIZE) + bulletsHeight(project.highlights) + heightOf(stackLine(project.stack)),
   (project) => {
     write(`${project.title} - ${project.client}`, { font: BOLD, size: TITLE_SIZE });
     project.highlights.forEach(bullet);
     write(stackLine(project.stack), { color: MUTED });
-    if (project.url) write(readableUrl(project.url), { color: LINK, link: project.url, underline: true });
   },
+);
+
+const repoLine = ({ about, stack }) => `: ${about}. ${stack.join(', ')}.`;
+section(
+  'GitHub projects',
+  cv.repositories.slice(0, 4),
+  (repo) => heightOf(repo.name + repoLine(repo), BOLD),
+  (repo) => {
+    write(repo.name, { font: BOLD, color: LINK, link: repo.url, underline: true, continued: true });
+    style().text(repoLine(repo), { link: null, underline: false });
+  },
+  2,
 );
 
 const skillLine = ([area, names]) => `${area}: ${names.join(', ')}`;
@@ -152,6 +160,7 @@ section(
   [...areas],
   (skill) => heightOf(skillLine(skill)),
   (skill) => write(skillLine(skill)),
+  2,
 );
 
 // An entry with a note has a title and a line of facts. A short entry has one line.
@@ -167,6 +176,7 @@ for (const { group, items } of cv.records) {
       if (item.note) write(facts(item), { color: MUTED });
       else style().text(facts(item), { link: null, underline: false });
     },
+    items.some(({ note }) => note) ? 4 : 2,
   );
 }
 

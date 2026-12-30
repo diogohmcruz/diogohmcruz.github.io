@@ -3,11 +3,11 @@ import type { Faces } from '../types';
 
 /** What each face of the cube shows. */
 export const previewFaces = (cv: CV): Faces => ({
-  experience: { cards: ['Work', ...cv.records.map(({ group }) => group)] },
+  experience: { cards: ['Work', 'Key projects', ...cv.records.map(({ group }) => group)] },
   projects: {
     rows: [
-      ['Latest', cv.projects[0].name],
-      ['Total', String(cv.projects.length).padStart(2, '0')],
+      ['Latest', cv.repositories[0].name],
+      ['Total', String(cv.repositories.length).padStart(2, '0')],
     ],
   },
   skills: { cards: cv.skills.map(({ group }) => group) },
