@@ -3,7 +3,7 @@
 import * as brands from 'simple-icons';
 
 const PALETTE: Record<string, string> = {
-  w: '#ffffff', s: '#aeb4d6', k: '#0b0d2b', y: '#ffd84a', o: '#ff9a3d', r: '#ff4d5e', g: '#3fd07a', c: '#5fe0ff', b: '#2f55ff',
+  w: '#ffffff', s: '#aeb4d6', k: '#0b0d2b', y: '#ffd84a', o: '#ff9a3d', r: '#ff4d5e', g: '#3fd07a', c: '#5fe0ff', b: '#2f55ff', n: '#1d3fb4', m: '#e02f44',
 };
 /** Small original pictures, 12 x 12 dots. The first word is the colour behind them. */
 const PICTURES: Record<string, string> = {
@@ -23,7 +23,7 @@ const PICTURES: Record<string, string> = {
   'medal-2': '#1d3a6e ...yyyyyy.../..yyooooyy../.yyowoowoyy./.yoowoowooy./.yoowoowooy./.yoowoowooy./.yyowoowoyy./..yyooooyy../...yyyyyy.../...cc..cc.../..ccc..ccc../..cc....cc..',
   'medal-code': '#1b4a3c ...yyyyyy.../..yyooooyy../.yyowoowoyy./.yowoooowoy./.ywoooooowy./.yowoooowoy./.yyowoowoyy./..yyooooyy../...yyyyyy.../...gg..gg.../..ggg..ggg../..gg....gg..',
   portuguese: '#123f2a ............/.ggggrrrrrr./ggggyrrrrrrr/gggyyyrrrrrr/gggyyyrrrrrr/ggggyrrrrrrr/ggggrrrrrrrr/.gggrrrrrrr./..ggg......./..gg......../..g........./............',
-  english: '#1b2a66 ............/.bbbwrrwbbb./bbbbwrrwbbbb/wwwwwrrwwwww/rrrrrrrrrrrr/wwwwwrrwwwww/bbbbwrrwbbbb/.bbbwrrwbbb./..bbb......./..bb......../..b........./............',
+  english: '#2c6f8c ............/.wnnwmmwnnw./nwwnwmmwnwwn/wwwwwmmwwwww/mmmmmmmmmmmm/mmmmmmmmmmmm/wwwwwmmwwwww/nwwnwmmwnwwn/.wnnwmmwnnw./..www......./..ww......../..w.........',
   camera: '#3a3f5c ............/....wwww..../.yyssssssss./ssssssssssss/sssskkkkssss/ssskccccksss/ssskcwccksss/ssskccccksss/sssskkkkssss/ssssssssssss/............/............',
   dice: '#7a1f2b ............/.wwwwwwwwww./.wwwwwwwwww./.wkkwwwwkkw./.wkkwwwwkkw./.wwwwkkwwww./.wwwwkkwwww./.wkkwwwwkkw./.wkkwwwwkkw./.wwwwwwwwww./.wwwwwwwwww./............',
   brush: '#4a2c10 ..........oo/.........ooo/........ooo./.......ooo../......ooo.../.....sss..../....sss...../...ccc....../..cccc....../.cccc......./.ccc......../.c..........',
