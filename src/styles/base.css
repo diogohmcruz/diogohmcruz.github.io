@@ -61,7 +61,7 @@ html[data-state="screen"] #legend {
   top: auto; bottom: 0; padding: 2.2rem 0 max(1.1rem, env(safe-area-inset-bottom));
   background: linear-gradient(transparent, #000 45%);
 }
-html[data-state="boot"] #legend, html[data-state="boot"] #sound { opacity: 0; }
+html:is(:not([data-state]), [data-state="boot"]) :is(#legend, #sound) { opacity: 0; }
 .key { display: inline-flex; align-items: center; pointer-events: auto; font-size: clamp(.75rem, min(2.6vh, 3.3vw), 1.5rem); white-space: nowrap; }
 #stick { pointer-events: none; }
 /* Key names on a soft light: red to go back, green to go on. */
@@ -90,11 +90,19 @@ button.key:hover i, button.key:focus-visible i { filter: brightness(1.6); }
 button.key:focus-visible { outline: none; }
 button.key:focus-visible span { text-shadow: 0 0 .7em #fff; }
 
+/* The sound button is quiet: it gets bright under the pointer, and while the sound is on. The empty space around the icon is for fingers. */
 #sound {
-  position: fixed; z-index: 4; right: max(1rem, env(safe-area-inset-right)); top: max(.9rem, env(safe-area-inset-top));
-  font-size: .75rem; color: #77777f; transition: opacity .2s;
+  position: fixed; z-index: 4; right: max(.35rem, env(safe-area-inset-right)); top: max(.35rem, env(safe-area-inset-top));
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  opacity: .45; transition: opacity .3s ease; -webkit-tap-highlight-color: transparent;
 }
-#sound:hover, #sound:focus-visible, #sound[aria-pressed="true"] { color: #fff; }
+#sound:focus-visible, #sound[aria-pressed="true"] { opacity: 1; }
+@media (hover: hover) { #sound:hover { opacity: 1; } } /* a finger leaves no hover behind */
+#sound:focus-visible { outline: 1px solid #777; outline-offset: -.35rem; }
+#sound svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#sound .speaker { fill: currentColor; }
+#sound .waves, #sound .mute { transition: opacity .3s ease; }
+#sound[aria-pressed="false"] .waves, #sound[aria-pressed="true"] .mute { opacity: 0; }
 
 /* Without JavaScript the CV is a normal document. */
 html:not(.js) :is(#scene, #menu, #enter, #legend, #sound, .arrow) { display: none; }

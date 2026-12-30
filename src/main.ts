@@ -283,7 +283,7 @@ previous.addEventListener('click', () => browse(-1));
 next.addEventListener('click', () => browse(1));
 
 function renderSound() {
-  sound.textContent = audio.enabled ? 'Sound on' : 'Sound off';
+  sound.title = audio.enabled ? 'Sound on' : 'Sound off';
   sound.setAttribute('aria-pressed', String(audio.enabled));
 }
 renderSound();
