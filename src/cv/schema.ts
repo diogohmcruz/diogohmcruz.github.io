@@ -15,7 +15,7 @@ export interface CV {
   records: { group: string; items: Entry[] }[];
   /** The Projects screen: public repositories, one on each page. The PDF has the first four only. */
   repositories: { name: string; about: string; period: string; highlights: string[]; stack: string[]; url: string; demo?: string }[];
-  /** Each group is one memory card of the Skills screen, with 12 places. `area` groups the skills in the PDF. */
+  /** Each group is one memory card of the Skills screen: six groups at most, with 12 skills at most. `area` groups the skills in the PDF. */
   skills: { group: string; items: Skill[] }[];
 }
 interface Entry {
