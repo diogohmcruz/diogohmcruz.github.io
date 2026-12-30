@@ -1,8 +1,10 @@
+import { want } from './pictures';
+
 export interface Cards {
   /** Move the cursor with an arrow key. The result is false when there is no file on that side. */
   move(key: string): boolean;
-  /** Get the pictures before the panel opens. */
-  load(): void;
+  /** Get the pictures. `now`: the panel opens, so its cubes come first. */
+  load(now?: boolean): void;
   /** The files fly in from a place on the screen. */
   enter(from?: { x: number; y: number }): void;
 }
@@ -18,6 +20,8 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
     })),
   );
   let current = files[0];
+  const icons = (root: HTMLElement, kind: string) => [...root.querySelectorAll<HTMLElement>(kind)].map((one) => one.dataset.icon!);
+  const wide = (file: (typeof files)[number]) => icons(file.details, '.poster');
   const names = panel.dataset.section === 'skills' ? document.createElement('p') : null;
   if (names) {
     names.className = 'names';
@@ -44,7 +48,10 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
           return i ? ['\u00a0· ', name] : [name];
         }),
     );
-    if (noise) onMove();
+    if (noise) {
+      want(wide(file), true);
+      onMove();
+    }
   }
   for (const file of files) {
     file.link.addEventListener('click', (event) => {
@@ -87,19 +94,9 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
       next.file.link.scrollIntoView({ block: 'nearest' });
       return true;
     },
-    load() {
-      // One after the other: first the cubes, then the banners. Other files have priority.
-      const names = [...new Set([...panel.querySelectorAll<HTMLElement>('.art, .poster')].map((one) => one.dataset.icon!))];
-      names.sort((a, b) => Number(a.endsWith('-wide')) - Number(b.endsWith('-wide')));
-      const next = () => {
-        const name = names.shift();
-        if (!name) return;
-        const image = new Image();
-        image.fetchPriority = 'low';
-        image.onload = image.onerror = next;
-        image.src = `icons/${name}.png`;
-      };
-      for (let i = 0; i < 6; i++) next();
+    load(now = false) {
+      want([...icons(panel, '.art'), ...wide(current)], now);
+      want(icons(panel, '.poster'));
     },
     enter(from) {
       if (!from) return;

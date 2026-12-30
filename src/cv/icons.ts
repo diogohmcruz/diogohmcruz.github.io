@@ -16,7 +16,7 @@ export const icon = (name: string) => `<b class="art icon-${name}" data-icon="${
 
 /** The wide picture in the details, like the title of a game: the same thing from a different side, and a short name. */
 export const banner = (name: string, title: string) =>
-  `<div class="poster wide-${name}" data-icon="${name}-wide" style="--tile:${tile(name)}" aria-hidden="true"><svg viewBox="0 0 96 32">${lettering(title)}</svg></div>`;
+  `<div class="poster" data-icon="${name}-wide" style="--tile:${tile(name)}" aria-hidden="true"><svg viewBox="0 0 96 32">${lettering(title)}</svg></div>`;
 
 /** The name in one, two or three lines, as large as possible. */
 function lettering(title: string): string {
@@ -37,8 +37,8 @@ function lettering(title: string): string {
     .join('');
 }
 
-/** One rule for each picture. The banner loads when its details are open. */
+/** The number of frames of each picture. src/pictures.ts gets the files. */
 export const iconStyles = () =>
   Object.entries(read())
-    .map(([name, { frames }]) => `.icon-${name}{--frames:${frames}}.js .icon-${name}::before{background-image:url(icons/${name}.png)}.on .wide-${name}::before,.on .wide-${name}::after{background-image:url(icons/${name}-wide.png)}`)
-    .join('\n');
+    .map(([name, { frames }]) => `.icon-${name}{--frames:${frames}}`)
+    .join('');

@@ -58,6 +58,7 @@ for (const [id, panel] of Object.entries(panels)) {
 window.addEventListener('load', () => setTimeout(() => Object.values(cards).forEach((one) => one.load()), 800));
 const links = all<HTMLAnchorElement>('.slots a');
 let link = 0;
+let tapped = -1; // the link that a finger selected: the next tap opens it
 
 function update(to: State) {
   state = to;
@@ -81,15 +82,68 @@ function update(to: State) {
     next.style.setProperty('--lit', color);
   }
   for (const [id, panel] of Object.entries(panels)) panel.hidden = !(to === 'screen' && id === section);
-  history.replaceState(null, '', to === 'screen' ? `#${section}` : location.pathname + location.search);
+  record();
 }
+
+/**
+ * The menu, a section face and a screen are three steps in the history of the browser, so its back button goes back to the
+ * cube. `base` is the first step that has its own entry: a visitor can start on a screen.
+ */
+interface Step {
+  depth: number;
+  base: number;
+  section: SectionId | null;
+}
+const DEPTH: Record<State, number> = { boot: 0, menu: 0, face: 1, screen: 2 };
+let travelling = false; // the page itself goes back in the history
+function record() {
+  if (travelling) return;
+  const depth = DEPTH[state];
+  const now: Step = history.state ?? { depth, base: depth, section };
+  const page = location.pathname + location.search;
+  if (depth > now.depth) {
+    // One entry for each step, also without WebGL, where the menu opens a screen at once.
+    for (let next = now.depth + 1; next <= depth; next++) history.pushState({ ...now, depth: next, section }, '', next === 2 ? `#${section}` : page);
+  } else if (depth < now.depth && now.depth > now.base) {
+    travelling = true;
+    history.go(Math.max(depth, now.base) - now.depth);
+  } else history.replaceState({ depth, base: Math.min(depth, now.base), section }, '', depth === 2 ? `#${section}` : page);
+}
+addEventListener('popstate', () => {
+  if (travelling) {
+    travelling = false;
+    return record();
+  }
+  if (state === 'boot') return;
+  // The visitor used the buttons of the browser, or changed the address.
+  const typed = location.hash.slice(1);
+  const step: Step = history.state ?? { depth: isSection(typed) ? 2 : 0, base: 0, section: isSection(typed) ? typed : null };
+  travelling = true; // the history is already at its new place
+  if (step.depth === 2 && step.section) {
+    const near = state === 'face' && section === step.section;
+    if (state !== 'screen' || section !== step.section) {
+      state = 'face';
+      section = step.section;
+      void open(!near);
+    }
+  } else {
+    if (state === 'screen') void close();
+    const id = step.depth === 1 && scene ? step.section : null;
+    if (section !== id) void show(id);
+  }
+  travelling = false;
+  if (!leaving) record();
+});
 
 const leds = (id: SectionId) => all('.led', panels[id]).filter((led) => led.offsetParent !== null);
 
 function turnPage(id: SectionId, index: number) {
   const list = pages(id);
   page[id] = Math.min(list.length - 1, Math.max(0, index));
-  list.forEach((article, i) => (article.hidden = i !== page[id]));
+  list.forEach((article, i) => {
+    article.hidden = i !== page[id];
+    article.style.transform = article.style.opacity = '';
+  });
   previous.disabled = page[id] === 0;
   next.disabled = page[id] === list.length - 1;
 }
@@ -125,6 +179,7 @@ async function open(instant = false) {
   leaving = false;
   if (own !== ticket) return;
   update('screen');
+  cards[id]?.load(true);
   if (panels[id].classList.contains('pages')) turnPage(id, page[id] ?? 0);
   panels[id].scrollTop = 0;
   await document.fonts.ready;
@@ -174,6 +229,9 @@ function browse(step: number) {
   void assemble(leds(section));
 }
 
+let pointer = 'mouse'; // the kind of the last pointer
+addEventListener('pointerdown', (e) => (pointer = e.pointerType), true);
+
 // "About me": slots with a banner that describes the selected one.
 const banner = document.createElement('div');
 banner.className = 'banner';
@@ -182,6 +240,7 @@ banner.innerHTML = '<canvas></canvas><p style="margin:0"><strong></strong><small
 $('.slots').after(banner);
 function select(index: number, noise = true) {
   link = (index + links.length) % links.length;
+  tapped = -1;
   links.forEach((a, i) => a.classList.toggle('on', i === link));
   const { icon = '', note = '' } = links[link].dataset;
   drawIcon(banner.querySelector('canvas')!, icon);
@@ -195,7 +254,15 @@ links.forEach((a, i) => {
   drawIcon(canvas, a.dataset.icon!);
   a.append(canvas);
   a.addEventListener('focus', () => link !== i && select(i));
-  a.addEventListener('pointerenter', () => link !== i && select(i));
+  a.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && link !== i && select(i));
+  // A finger cannot point at a link before it opens it: the first tap selects, the second tap opens.
+  a.addEventListener('click', (e) => {
+    if (!e.detail || pointer === 'mouse' || tapped === i) return void (tapped = -1);
+    e.preventDefault();
+    select(i);
+    tapped = i;
+    banner.querySelector('small')!.textContent += ' · Tap again to open';
+  });
 });
 
 menu.addEventListener('click', (event) => {
@@ -229,7 +296,7 @@ sound.addEventListener('click', () => {
 const arrows: Record<string, SectionId> = { ArrowUp: 'experience', ArrowDown: 'about', ArrowLeft: 'skills', ArrowRight: 'projects' };
 const opposite: Record<SectionId, string> = { experience: 'ArrowDown', about: 'ArrowUp', skills: 'ArrowRight', projects: 'ArrowLeft' };
 addEventListener('keydown', (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || state === 'boot' || hold?.moving) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || state === 'boot' || hold?.grip) return;
   const { key } = event;
   const onControl = !!(event.target as HTMLElement).closest?.('button, a');
   if (key === 'Escape' || key === 'Backspace') goBack();
@@ -242,12 +309,13 @@ addEventListener('keydown', (event) => {
   event.preventDefault();
 });
 
-// The hand: drag the cube to turn it. On a screen, a swipe to the left or the right changes the page.
+// The hand: drag the cube to turn it, or a project to the side to see the next one.
 interface Hold {
   id: number;
   x: number;
   y: number;
-  moving: boolean;
+  /** The thing that moves with the hand. */
+  grip: 'cube' | 'page' | null;
   /** The last places of the pointer, for the speed at the end. */
   trail: { x: number; y: number; time: number }[];
 }
@@ -259,43 +327,92 @@ function letGo() {
 }
 const halfSide = () => parseFloat(html.style.getPropertyValue('--half')) || 200;
 
+function gripFor(e: PointerEvent, across: boolean): Hold['grip'] {
+  if (scene && (state === 'menu' || state === 'face') && !leaving) return 'cube';
+  const paged = state === 'screen' && panels[section!].classList.contains('pages');
+  return paged && across && e.pointerType !== 'mouse' ? 'page' : null; // a mouse selects text
+}
+
+/** The page under the finger. At the two ends it gives way a little only. */
+function slide(dx: number) {
+  const article = pages(section!)[page[section!]];
+  const free = dx < 0 ? !next.disabled : !previous.disabled;
+  article.style.transform = `translateX(${free ? dx : dx * 0.2}px)`;
+  article.style.opacity = String(free ? 1 - Math.min(0.7, Math.abs(dx) / innerWidth) : 1);
+}
+/** The end of the slide: the next page comes from the side, or the same page goes back to its place. */
+async function flip(dx: number, speed: number) {
+  const id = section!;
+  const article = pages(id)[page[id]];
+  const { transform, opacity } = article.style;
+  const step = dx < 0 ? 1 : -1;
+  const free = step > 0 ? !next.disabled : !previous.disabled;
+  const far = Math.abs(dx) > innerWidth * 0.11 || (Math.abs(speed) > 0.2 && speed * dx > 0);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const move = (one: HTMLElement, frames: Keyframe[], duration: number, easing: string) =>
+    one.animate(frames, { duration: still ? 0 : duration, easing, fill: 'backwards' }).finished.catch(() => {});
+  const here = { transform: 'none', opacity: 1 };
+  if (free && far) {
+    await move(article, [{ transform, opacity }, { transform: `translateX(${step * -70}vw)`, opacity: 0 }], 130, 'ease-in');
+    if (state !== 'screen' || section !== id || hold?.grip) return;
+    void audio.play('move');
+    turnPage(id, page[id] + step);
+    panels[id].scrollTop = 0;
+    renderLeds(leds(id));
+    void move(pages(id)[page[id]], [{ transform: `translateX(${step * 60}vw)`, opacity: 0 }, here], 260, 'cubic-bezier(.2, .8, .3, 1)');
+  } else {
+    article.style.transform = article.style.opacity = '';
+    void move(article, [{ transform, opacity }, here], 240, 'cubic-bezier(.2, .8, .3, 1)');
+  }
+}
+
 addEventListener('pointerdown', (e) => {
   swiped = false;
   if (!e.isPrimary || e.button) return;
-  hold = { id: e.pointerId, x: e.clientX, y: e.clientY, moving: false, trail: [] };
+  hold = { id: e.pointerId, x: e.clientX, y: e.clientY, grip: null, trail: [] };
 });
 addEventListener('pointermove', (e) => {
-  if (!scene || e.pointerId !== hold?.id) return;
+  if (e.pointerId !== hold?.id) return;
   const dx = e.clientX - hold.x;
   const dy = e.clientY - hold.y;
-  if (!hold.moving) {
-    const turns = (state === 'menu' || state === 'face') && !leaving;
-    if (!turns || Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 5 : 9)) return;
-    hold.moving = true;
+  if (!hold.grip) {
+    if (Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 5 : 9)) return;
+    hold.grip = gripFor(e, Math.abs(dx) > Math.abs(dy));
+    if (!hold.grip) return;
     html.setPointerCapture(e.pointerId);
     html.dataset.hold = '';
-    scene.highlight(null);
-    scene.grab();
-  } else scene.drag(dx / halfSide(), dy / halfSide());
-  // The next movement starts here.
-  hold.x = e.clientX;
-  hold.y = e.clientY;
+    hold.x = e.clientX;
+    hold.y = e.clientY;
+    if (hold.grip === 'cube') {
+      scene!.highlight(null);
+      scene!.grab();
+    }
+  } else if (hold.grip === 'cube') {
+    scene!.drag(dx / halfSide(), dy / halfSide());
+    // The next movement starts here.
+    hold.x = e.clientX;
+    hold.y = e.clientY;
+  } else slide(dx);
   hold.trail = [...hold.trail.filter((p) => e.timeStamp - p.time < 100), { x: e.clientX, y: e.clientY, time: e.timeStamp }];
 });
 function drop(e: PointerEvent) {
   if (e.pointerId !== hold?.id) return;
-  const { x, y, moving, trail } = hold;
+  const { x, y, grip, trail } = hold;
   letGo();
+  const ended = e.type === 'pointerup';
   const dx = e.clientX - x;
   const dy = e.clientY - y;
-  if (moving && scene) {
-    const old = trail.find((p) => e.timeStamp - p.time < 100);
-    const time = old && e.type === 'pointerup' ? (e.timeStamp - old.time) / 1000 : 0;
-    const speed = (now: number, before: number) => (time > 0.01 ? (now - before) / time / halfSide() : 0);
-    const id = scene.release(speed(e.clientX, old?.x ?? 0), speed(e.clientY, old?.y ?? 0));
+  const old = trail.find((p) => e.timeStamp - p.time < 100);
+  const time = old && ended ? e.timeStamp - old.time : 0;
+  /** In pixels for each ms. */
+  const speed = (now: number, before = 0) => (time > 10 ? (now - before) / time : 0);
+  if (grip === 'cube') {
+    const scale = 1000 / halfSide();
+    const id = scene!.release(speed(e.clientX, old?.x) * scale, speed(e.clientY, old?.y) * scale);
     if (id !== section) void show(id, true);
-  } else {
-    if (e.type !== 'pointerup' || state === 'boot' || Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
+  } else if (grip === 'page') void flip(ended ? dx : 0, speed(e.clientX, old?.x));
+  else {
+    if (!ended || state === 'boot' || Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
     const across = Math.abs(dx) > Math.abs(dy);
     if (state === 'menu') void show(arrows[across ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown']);
     else if (state === 'screen' && across && e.pointerType !== 'mouse') browse(dx < 0 ? 1 : -1);
@@ -338,8 +455,13 @@ async function start(scene: CubeScene) {
 const initial = location.hash.slice(1);
 if (isSection(initial)) {
   section = initial;
-  update('face');
+  state = 'face';
   void open(true);
+} else if (scene && history.state?.depth === 1 && isSection(history.state.section)) {
+  // The visitor comes back to a section face.
+  section = history.state.section as SectionId;
+  update('face');
+  void scene.show(section);
 } else if (scene && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   void start(scene);
 } else {

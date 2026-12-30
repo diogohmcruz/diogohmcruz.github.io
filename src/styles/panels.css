@@ -14,7 +14,7 @@
 
 html.js .panel {
   position: fixed; inset: 0; z-index: 2;
-  overflow-y: auto; overscroll-behavior: contain;
+  overflow: hidden auto; overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: #333 transparent;
   background: #000;
   animation: screen-in .3s ease-out;

@@ -103,3 +103,4 @@ html:not(.js) header { max-width: 46rem; margin: 2rem auto 0; padding: 0 1.25rem
 /* Without WebGL there is no cube: the menu shows its own labels. */
 html.flat #menu button { position: static; display: block; width: auto; height: auto; margin: 1.2rem auto; transform: none; color: #fff; font-size: 1.5rem; font-weight: 800; }
 html.flat #menu { padding-top: 22vh; }
+html.flat #scene { display: none; } /* the empty canvas would lie on top of the menu */

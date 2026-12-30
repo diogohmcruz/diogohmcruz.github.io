@@ -87,7 +87,7 @@ html.js .arriving .files a { animation: arrive .72s cubic-bezier(.16, .8, .3, 1)
 /* A picture has no wall: it stands in the middle of the cube, and the glass is all around it. */
 html.js .art { position: relative; width: 112%; aspect-ratio: 1; margin: -6%; transform: translateZ(calc(var(--half) * -1)); }
 html.js .art::before {
-  content: ""; position: absolute; inset: 0; background-size: calc(var(--frames) * 100%) 100%; background-repeat: no-repeat;
+  content: ""; position: absolute; inset: 0; background-image: var(--picture); background-size: calc(var(--frames) * 100%) 100%; background-repeat: no-repeat;
   animation: frames calc(var(--frames) * .1s) steps(var(--frames)) calc(var(--late, 0) * -.27s) infinite;
 }
 @keyframes frames { to { background-position-x: calc(100% * var(--frames) / (var(--frames) - 1)); } }
@@ -116,7 +116,7 @@ html.js .poster {
     repeating-conic-gradient(from 4deg at 21% 55%, rgba(255, 255, 255, .17) 0 9deg, transparent 9deg 18deg), var(--tile);
   box-shadow: 0 0 0 1px rgba(200, 215, 255, .55);
 }
-html.js .poster::before, html.js .poster::after { content: ""; position: absolute; z-index: -1; background-size: 100% 100%; }
+html.js .poster::before, html.js .poster::after { content: ""; position: absolute; z-index: -1; background-image: var(--picture); background-size: 100% 100%; }
 html.js .poster::before { left: 0; top: 0; height: 100%; aspect-ratio: 112 / 88; }
 html.js .poster::after { right: -9%; top: -45%; height: 190%; aspect-ratio: 112 / 88; opacity: .2; }
 html.js .poster svg { display: block; width: 100%; height: 100%; }
