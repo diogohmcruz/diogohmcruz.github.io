@@ -38,7 +38,6 @@ html.js .screen {
 }
 html.js .panel.pages .screen { width: min(100% - 2.5rem, 52rem); } /* room for the arrows */
 html.js .screen > article { display: flex; flex-direction: column; align-items: center; width: 100%; }
-html.js .help { margin: 0 0 .6rem; font-size: 1rem; font-weight: 800; text-shadow: 1px 1px 0 #333; }
 html.js .panel .text { text-shadow: 0 0 6px #000, 0 0 6px #000; }
 html.js .panel ul.text { text-align: left; }
 

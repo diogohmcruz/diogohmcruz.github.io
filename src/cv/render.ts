@@ -11,9 +11,9 @@ const label = (text: string) => `<p class="label">${esc(text)}</p>`;
 const led = (tag: string, text: string, className = '') =>
   `<${tag} class="led${className && ` ${className}`}">${esc(text)}</${tag}>`;
 
-const panel = (id: SectionId, heading: string, help: string, body: string, attributes = 'class="panel"') =>
+const panel = (id: SectionId, heading: string, body: string, attributes = 'class="panel"') =>
   `<section ${attributes} id="panel-${id}" data-section="${id}" aria-labelledby="${id}-title">` +
-  `<div class="screen"><h2 id="${id}-title" tabindex="-1">${heading}</h2><p class="help">${esc(help)}</p>${body}</div></section>`;
+  `<div class="screen"><h2 id="${id}-title" tabindex="-1">${heading}</h2>${body}</div></section>`;
 
 const link = (url: string) => `<a href="${esc(url)}">${esc(url.replace(/^https?:\/\/(www\.)?/, '').split('?')[0])}</a>`;
 const list = (items: string[], className = '') => `<ul${className && ` class="${className}"`}>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
@@ -35,7 +35,7 @@ interface Card {
 }
 const COLUMNS = 3;
 /** The memory cards of a section: a grid of cubes with pictures for each one, and below them the details of the selected file. */
-function cards(id: SectionId, heading: string, help: string, all: Card[]): string {
+function cards(id: SectionId, heading: string, all: Card[]): string {
   const rows = Math.max(2, ...all.map((card) => Math.ceil(card.files.length / COLUMNS)));
   const anchor = (card: number, file: number) => `${id}-${all[card].name.toLowerCase().replace(/\W+/g, '-')}-${file + 1}`;
   // Narrow screens show the cards in two lines.
@@ -62,7 +62,6 @@ function cards(id: SectionId, heading: string, help: string, all: Card[]): strin
   return panel(
     id,
     heading,
-    help,
     `<div class="rack">${grids.join('')}</div><div class="info">${details.join('')}</div>`,
     `class="panel cards" style="--wide:${all.length};--narrow:${narrow}"`,
   );
@@ -75,7 +74,7 @@ export function renderCv(cv: CV): string {
   const technologies = (company: string) => [
     ...new Set(cv.keyProjects.filter((project) => project.company === company).flatMap(({ stack }) => stack.map(plain))),
   ];
-  const experience = cards('experience', 'Experience', `The work and education of ${cv.name}.`, [
+  const experience = cards('experience', 'Experience', [
     {
       name: 'Work',
       files: cv.experience.map((job) => ({
@@ -128,7 +127,6 @@ export function renderCv(cv: CV): string {
   const skills = cards(
     'skills',
     'Skills',
-    `The skills of ${cv.name}.`,
     cv.skills.map(({ group, items }) => ({
       name: group,
       files: items.map((item) => {
@@ -156,8 +154,8 @@ export function renderCv(cv: CV): string {
 
   return [
     experience,
-    panel('projects', 'Projects', `The public code of ${cv.name}.`, projects, 'class="panel pages"'),
+    panel('projects', 'Projects', projects, 'class="panel pages"'),
     skills,
-    panel('about', 'About me', 'Select a link, or download the CV.', about),
+    panel('about', 'About me', about),
   ].join('\n');
 }

@@ -287,9 +287,13 @@ function renderSound() {
   sound.setAttribute('aria-pressed', String(audio.enabled));
 }
 renderSound();
+let dimming = 0;
 sound.addEventListener('click', () => {
   audio.setEnabled(!audio.enabled);
   renderSound();
+  sound.classList.add('pressed');
+  clearTimeout(dimming);
+  dimming = window.setTimeout(() => sound.classList.remove('pressed'), 700);
   void audio.play('select');
 });
 
@@ -312,6 +316,8 @@ addEventListener('keydown', (event) => {
 // The hand: drag the cube to turn it, or a project to the side to see the next one.
 interface Hold {
   id: number;
+  /** The start: a short touch near this place is a tap, also when the finger moves a little. */
+  from: { x: number; y: number; time: number; target: HTMLElement | null };
   x: number;
   y: number;
   /** The thing that moves with the hand. */
@@ -369,14 +375,16 @@ async function flip(dx: number, speed: number) {
 addEventListener('pointerdown', (e) => {
   swiped = false;
   if (!e.isPrimary || e.button) return;
-  hold = { id: e.pointerId, x: e.clientX, y: e.clientY, grip: null, trail: [] };
+  const [x, y] = [e.clientX, e.clientY];
+  const target = (e.target as Element).closest<HTMLElement>('button, a');
+  hold = { id: e.pointerId, from: { x, y, time: e.timeStamp, target }, x, y, grip: null, trail: [] };
 });
 addEventListener('pointermove', (e) => {
   if (e.pointerId !== hold?.id) return;
   const dx = e.clientX - hold.x;
   const dy = e.clientY - hold.y;
   if (!hold.grip) {
-    if (Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 5 : 9)) return;
+    if (Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 5 : 12)) return;
     hold.grip = gripFor(e, Math.abs(dx) > Math.abs(dy));
     if (!hold.grip) return;
     html.setPointerCapture(e.pointerId);
@@ -397,20 +405,21 @@ addEventListener('pointermove', (e) => {
 });
 function drop(e: PointerEvent) {
   if (e.pointerId !== hold?.id) return;
-  const { x, y, grip, trail } = hold;
+  const { from, x, y, grip, trail } = hold;
   letGo();
   const ended = e.type === 'pointerup';
+  const tap = ended && e.timeStamp - from.time < 300 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 26;
   const dx = e.clientX - x;
   const dy = e.clientY - y;
   const old = trail.find((p) => e.timeStamp - p.time < 100);
   const time = old && ended ? e.timeStamp - old.time : 0;
   /** In pixels for each ms. */
-  const speed = (now: number, before = 0) => (time > 10 ? (now - before) / time : 0);
+  const speed = (now: number, before = 0) => (time > 10 && !tap ? (now - before) / time : 0);
   if (grip === 'cube') {
     const scale = 1000 / halfSide();
     const id = scene!.release(speed(e.clientX, old?.x) * scale, speed(e.clientY, old?.y) * scale);
     if (id !== section) void show(id, true);
-  } else if (grip === 'page') void flip(ended ? dx : 0, speed(e.clientX, old?.x));
+  } else if (grip === 'page') void flip(ended && !tap ? dx : 0, speed(e.clientX, old?.x));
   else {
     if (!ended || state === 'boot' || Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
     const across = Math.abs(dx) > Math.abs(dy);
@@ -418,8 +427,10 @@ function drop(e: PointerEvent) {
     else if (state === 'screen' && across && e.pointerType !== 'mouse') browse(dx < 0 ? 1 : -1);
     else return;
   }
+  if (tap) from.target?.click();
+  // The browser can send its own click a little later.
   swiped = true;
-  setTimeout(() => (swiped = false), 60);
+  setTimeout(() => (swiped = false), 300);
 }
 addEventListener('pointerup', drop);
 addEventListener('pointercancel', drop);

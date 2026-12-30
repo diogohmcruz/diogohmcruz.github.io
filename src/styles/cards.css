@@ -7,7 +7,6 @@ html.js .panel.cards::before { content: none; }
 
 /* A card is 3 tiles and 2 gaps of .17 wide. The space between two cards is .55 of a tile. */
 html.js .cards .screen { justify-content: center; width: calc(100% - 2rem); padding: 3rem 0 5.5rem; --tile-size: min(var(--tall), (100vw - 2.6rem) / (3.89 * var(--across) - .55), 4.4rem); --gap: calc(var(--tile-size) * .17); }
-html.js .cards .help { margin-bottom: 1.1rem; }
 html.js .rack { display: grid; grid-template-columns: repeat(var(--across), max-content); justify-content: center; gap: calc(var(--tile-size) * .4) calc(var(--tile-size) * .55); }
 
 /* The name of the card, and the number of files. The card without the cursor is dark. */
@@ -146,7 +145,6 @@ html.js .info li::before { content: ""; position: absolute; left: 0; top: .55em;
 }
 @media (min-width: 56.01rem) and (max-height: 50rem) {
   html.js .cards .screen { padding: 2.2rem 0 4.6rem; }
-  html.js .cards .help { margin-bottom: .6rem; }
   html.js .info { margin-top: 1.1rem; }
   html.js .info .more { font-size: .9rem; line-height: 1.42; }
 }
