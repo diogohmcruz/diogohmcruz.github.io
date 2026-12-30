@@ -1,15 +1,65 @@
-import { Color, DataTexture, FrontSide, LinearFilter, Matrix3, RedFormat, ShaderMaterial, Vector3 } from 'three';
+import {
+  Color,
+  DataTexture,
+  DataUtils,
+  FrontSide,
+  HalfFloatType,
+  LinearFilter,
+  Matrix3,
+  RGBAFormat,
+  RedFormat,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+} from 'three';
 
 /** Width of the round bevels, for a cube with a half side of 1. */
 export const RADIUS = 0.17;
+
+/** Half the width of the picture of the room. */
+const ROOM = 2.6;
+/** The coloured light of the room, as large soft patches: place, size and colour. */
+const PATCHES: [x: number, y: number, size: number, colour: [number, number, number]][] = [
+  [0.8, 0.85, 0.62, [0.42, 0.65, 0.57]],
+  [-0.15, 0.8, 0.42, [0.3, 0.4, 0.34]],
+  [-0.72, 0.28, 0.5, [0.33, 0.25, 0.21]],
+  [0.1, 0.02, 0.42, [0.13, 0.19, 0.2]],
+  [0.78, -0.22, 0.5, [0.09, 0.22, 0.32]],
+  [-0.18, -0.85, 0.52, [0.27, 0.26, 0.49]],
+  [-0.98, -0.72, 0.52, [0.02, 0.05, 0.3]],
+  [0.92, -1, 0.5, [0.1, 0.06, 0.2]],
+  [-1.45, 0.9, 0.55, [0.02, 0.03, 0.06]],
+];
+/** Paint the patches once. At each place the nearest one counts most, so there are no dark holes between them. */
+function roomLight() {
+  const size = 96;
+  const data = new Uint16Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const [u, v] = [i % size, Math.floor(i / size)].map((k) => ((k + 0.5) / size - 0.5) * ROOM * 2);
+    let total = 0.05;
+    const sum = [0.0015, 0.002, 0.0035];
+    for (const [x, y, width, colour] of PATCHES) {
+      const weight = Math.exp(-((u - x) ** 2 + (v - y) ** 2) / width ** 2);
+      total += weight;
+      colour.forEach((c, k) => (sum[k] += c * weight));
+    }
+    sum.forEach((c, k) => (data[i * 4 + k] = DataUtils.toHalfFloat(c / total)));
+  }
+  const map = new DataTexture(data, size, size, RGBAFormat, HalfFloatType);
+  map.magFilter = map.minFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
 
 /**
  * Solid glass with round bevels, in a dark studio.
  *
  * Each view ray bends into the block. At each wall a part of it leaves and picks up the light of the studio, and the
- * rest is reflected and goes on: at flat angles the walls are perfect mirrors. The studio has soft coloured light and a
- * few narrow lamps. A round bevel turns through many directions, so it shows each lamp as a thin line along the edge.
- * Red, green and blue bend by different amounts, which splits those lines into colours.
+ * rest is reflected and goes on: at flat angles the walls are perfect mirrors. The studio has large patches of coloured
+ * light and a few lamps. A round bevel turns through many directions, so it shows each lamp as a line along the edge.
+ * Red, green and blue bend by different amounts, which gives those lines coloured sides.
+ *
+ * `lean` tells how much the cube leans. It moves the whole room, so the reflections slide over the glass.
  *
  * `blocks` is a small picture of the coloured blocks inside the cube, so that the walls can mirror them.
  */
@@ -27,8 +77,9 @@ export function glassMaterial() {
       eye: { value: new Vector3() },
       toWorld: { value: new Matrix3() },
       toBlocks: { value: new Matrix3() },
-      time: { value: 0 },
       fade: { value: 1 },
+      lean: { value: new Vector2() },
+      light: { value: roomLight() },
       blocks: { value: picture },
       tint: { value: new Color(0, 0, 0) },
     },
@@ -44,8 +95,9 @@ export function glassMaterial() {
       uniform vec3 eye;
       uniform mat3 toWorld;
       uniform mat3 toBlocks;
-      uniform float time;
       uniform float fade;
+      uniform vec2 lean;
+      uniform sampler2D light;
       uniform sampler2D blocks;
       uniform vec3 tint;
       varying vec3 vPoint;
@@ -55,53 +107,46 @@ export function glassMaterial() {
       // A bevel plane between two faces: |a| + |b| = 2 - R (with the middle of the round part a little outside).
       const float CHAMFER = 2.0 - R * 0.75;
 
-      float lamp(float x, float at, float width) {
-        float d = (x - at) / width;
+      vec3 room(vec2 u) { return texture2D(light, u / ${(ROOM * 2).toFixed(1)} + 0.5).rgb; }
+      vec3 ambient(vec3 d) {
+        return room(d.xy * 1.55 + lean) * mix(1.0, 0.35, smoothstep(0.0, 0.8, d.z));
+      }
+
+      // One thin lamp. Glass bends each colour by a different amount, so its two sides have different colours.
+      vec3 streak(float x, float at, float width) {
+        vec3 d = (x - at - vec3(-0.018, 0.0, 0.018)) / width;
         return exp(-d * d);
       }
-
-      // Soft light. It changes slowly with time, so the glass is never the same for long.
-      vec3 ambient(vec3 d) {
-        float a = sin(time * 0.35) * 0.5;
-        d.xy = mat2(cos(a), -sin(a), sin(a), cos(a)) * d.xy;
-        float left = smoothstep(-0.1, 1.0, -d.x);
-        float right = smoothstep(-0.1, 1.0, d.x);
-        float up = smoothstep(-0.25, 0.9, d.y);
-        float down = smoothstep(-0.2, 0.8, -d.y);
-        float middle = smoothstep(0.70, 1.0, -d.z);
-        return vec3(0.020, 0.022, 0.036)
-          + vec3(0.040, 0.060, 0.30) * left * 0.62
-          + vec3(0.075, 0.095, 0.29) * down * 0.80
-          + vec3(0.29, 0.34, 0.33) * right * 0.45
-          + vec3(0.16, 0.33, 0.29) * up * 0.95
-          + vec3(0.19, 0.13, 0.07) * middle * (0.60 + 0.40 * sin(time * 0.5));
+      // The lamps around the cube, as few wide lines with black between them. d.z tells how far to the front or to the
+      // back a lamp is.
+      vec3 outside(float z) {
+        return streak(z, 0.70, 0.070) * vec3(0.75, 0.90, 0.95) + streak(z, 0.36, 0.045) * vec3(0.28, 0.62, 0.38)
+          + streak(z, -0.04, 0.130) * vec3(1.00, 0.96, 1.10) + streak(z, -0.62, 0.085) * vec3(0.72, 0.95, 0.85);
       }
-
-      // Narrow lamps on the four sides. d.z tells how far to the front or to the back a lamp is.
-      vec3 lamps(vec3 d) {
-        float side = max(abs(d.x), abs(d.y));
-        vec2 s = d.xy / max(length(d.xy), 1e-3);
-        float right = smoothstep(0.55, 0.95, s.x), left = smoothstep(0.55, 0.95, -s.x);
-        float up = smoothstep(0.55, 0.95, s.y), down = smoothstep(0.55, 0.95, -s.y);
-        // Each lamp is brighter at one end.
-        float along = 0.30 + 0.95 * pow(0.5 + 0.5 * sin(dot(d.xy, vec2(-d.y, d.x)) * 2.0 + (d.x - d.y) * 2.2 + time * 0.3), 1.5);
-        vec3 c = vec3(0.0);
-        c += right * (vec3(0.80, 0.82, 0.86) * lamp(d.z, 0.02, 0.170) + vec3(0.42, 0.66, 0.52) * lamp(d.z, 0.42, 0.075)
-           + vec3(0.62, 0.55, 0.78) * lamp(d.z, 0.66, 0.035) + vec3(0.72, 0.74, 0.80) * lamp(d.z, -0.36, 0.070) + vec3(0.50, 0.46, 0.62) * lamp(d.z, -0.78, 0.05));
-        c += left * (vec3(0.10, 0.15, 0.78) * lamp(d.z, 0.10, 0.210) + vec3(0.12, 0.52, 0.40) * lamp(d.z, 0.46, 0.050)
-           + vec3(0.46, 0.42, 0.66) * lamp(d.z, 0.68, 0.025) + vec3(0.12, 0.18, 0.70) * lamp(d.z, -0.40, 0.080) + vec3(0.44, 0.38, 0.46) * lamp(d.z, -0.78, 0.05));
-        c += up * (vec3(0.36, 0.52, 0.52) * lamp(d.z, 0.02, 0.170) + vec3(0.66, 0.74, 0.76) * lamp(d.z, 0.52, 0.030)
-           + vec3(0.30, 0.44, 0.44) * lamp(d.z, -0.42, 0.090) + vec3(0.34, 0.44, 0.46) * lamp(d.z, -0.78, 0.05));
-        c += down * (vec3(0.20, 0.44, 0.54) * lamp(d.z, 0.06, 0.190) + vec3(0.34, 0.22, 0.20) * lamp(d.z, 0.42, 0.045)
-           + vec3(0.44, 0.52, 0.66) * lamp(d.z, 0.64, 0.028) + vec3(0.16, 0.24, 0.60) * lamp(d.z, -0.38, 0.090) + vec3(0.36, 0.44, 0.62) * lamp(d.z, -0.78, 0.05));
-        c += vec3(0.34, 0.36, 0.46) * lamp(abs(s.x) - abs(s.y), 0.0, 0.10) * lamp(d.z, 0.0, 0.5);
-        return c * along * smoothstep(0.15, 0.6, side);
+      vec3 behind(float z) {
+        return streak(z, -0.92, 0.030) * vec3(0.95, 0.88, 0.84) + streak(z, -0.60, 0.075) * vec3(0.80, 0.76, 0.76);
+      }
+      const vec3 BLUE = vec3(0.06, 0.07, 0.20);
+      // The light of these lines in one direction. 'at' is the place on the cube. 'base' is their colour in a dark room.
+      vec3 lamps(vec3 d, vec3 at, vec3 lines, vec3 base, float white) {
+        float side = length(d.xy);
+        vec2 s = d.xy / max(side, 1e-3);
+        vec3 tone = room(s * 1.05 + lean * 0.6);
+        // A large white window at the right, a little above the middle.
+        float window = pow(max(dot(s, vec2(0.90, 0.436)), 0.0), 4.0) * white;
+        // Each lamp is bright on one part of the edge only, and this part moves when the cube leans.
+        float place = dot(at.xy, vec2(-s.y, s.x)) - (s.x - s.y) * 0.40 + dot(lean, vec2(-s.y, s.x)) * 1.1;
+        float along = 0.34 + 0.86 * exp(-place * place * 1.5);
+        vec3 c = lines * (tone * 1.35 + base + window * 0.55) * along;
+        c += window * vec3(0.66, 0.68, 0.67) * along * streak(d.z, -0.30, 0.30);
+        return c * smoothstep(0.12, 0.5, side);
       }
 
       vec3 studio(vec3 local, vec3 at) {
         vec3 d = normalize(toWorld * local);
-        // The studio is not far away: the place on the cube also counts, so a flat wall has a gradient.
-        return ambient(normalize(d + toWorld * at * 0.62)) + lamps(d);
+        vec3 place = toWorld * at;
+        // The room is not far away: the place on the cube also counts, so a flat wall shows a large part of it.
+        return ambient(normalize(d + place * 0.75)) + lamps(d, place, outside(d.z), BLUE, 0.6) * 0.6;
       }
 
       vec4 four(float a, float b) { return vec4(a + b, a - b, b - a, -a - b); }
@@ -135,7 +180,9 @@ export function glassMaterial() {
           // A bevel seen from inside: thin lines of light on a dark band. The ray stops here.
           vec3 w = abs(wall);
           if (max(w.x, max(w.y, w.z)) < 0.9995) {
-            sum += left * (lamps(normalize(toWorld * wall)) * 0.62 + ambient(normalize(toWorld * (wall + q * 0.6))) * 0.62);
+            vec3 place = toWorld * q;
+            w = normalize(toWorld * wall);
+            sum += left * (lamps(w, place, behind(w.z), vec3(0.17, 0.14, 0.15), 0.5) * 1.05 + ambient(normalize(w + place * 0.6)) * 0.16);
             return sum;
           }
           vec3 bent = refract(r, -wall, ior);
@@ -153,18 +200,21 @@ export function glassMaterial() {
         vec3 n = normalize(vNormalLocal);
         vec3 v = normalize(vPoint - eye);
         vec3 c = inside(vPoint, n, v, 1.45, true);
-        c.r = mix(c.r, inside(vPoint, n, v, 1.42, false).r, 0.85);
-        c.b = mix(c.b, inside(vPoint, n, v, 1.49, false).b, 0.85);
+        c.r = mix(c.r, inside(vPoint, n, v, 1.438, false).r, 0.85);
+        c.b = mix(c.b, inside(vPoint, n, v, 1.463, false).b, 0.85);
 
         vec3 bounce = reflect(v, n);
         float fresnel = 0.045 + 0.955 * pow(1.0 - max(dot(-v, n), 0.0), 5.0);
         vec3 a = abs(n);
         float bevel = 1.0 - smoothstep(0.985, 0.9999, max(a.x, max(a.y, a.z)));
         // The outside of the bevels is polished: it shows the lamps more than the flat faces do.
-        c = c * (1.0 - fresnel) * (1.0 - 0.72 * bevel) + studio(bounce, vPoint) * fresnel
-          + (lamps(normalize(toWorld * bounce)) * 1.25 + ambient(normalize(toWorld * bounce)) * 0.25) * bevel;
-        // A light mist on the flat faces, for the text.
-        c = mix(c, ambient(normalize(toWorld * (vPoint * 0.8) - vec3(0.0, 0.0, 0.6))), 0.32 * (1.0 - bevel)) * 1.12;
+        vec3 place = toWorld * vPoint;
+        vec3 mirror = normalize(toWorld * bounce);
+        c = c * (1.0 - fresnel) * (1.0 - 0.9 * bevel) + studio(bounce, vPoint) * fresnel
+          + (lamps(mirror, place, outside(mirror.z), BLUE, 1.0) * 1.2 + ambient(mirror) * 0.08) * bevel;
+        // The flat faces also mirror the room on their outside. This picture moves faster than the one behind the glass.
+        vec3 sheen = room(place.xy * 0.62 + (toWorld * n).xy * 2.4 + vec2(0.22, 0.16));
+        c += (1.0 - c) * sheen * sheen * 0.62 * (1.0 - bevel);
         gl_FragColor = vec4(c, fade);
       }`,
   });

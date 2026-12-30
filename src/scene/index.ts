@@ -181,7 +181,8 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
 
     body.visible = cubeAlpha > 0;
     glass.uniforms.fade.value = cubeAlpha;
-    glass.uniforms.time.value = time;
+    // A small lean of the cube moves the reflections a lot. They also move slowly on their own.
+    glass.uniforms.lean.value.set(sway.y * 4.5 + Math.sin(time * 0.31) * 0.12, -sway.x * 4.5 + Math.cos(time * 0.23) * 0.12);
     glass.uniforms.eye.value.copy(eye.copy(camera.position).applyMatrix4(inverse.copy(body.matrixWorld).invert()));
     glass.uniforms.toWorld.value.setFromMatrix4(inverse.makeRotationFromQuaternion(cube.quaternion));
     // The blocks do not turn with the cube, so the shader needs the way from one to the other.
@@ -383,6 +384,8 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
         mesh.material.dispose();
       }
       [shell, square, strip].forEach((g) => g.dispose());
+      glass.uniforms.light.value.dispose();
+      glass.uniforms.blocks.value.dispose();
       glass.dispose();
       tiles.dispose();
       mark.dispose();
