@@ -16,7 +16,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { BootBeat, CubeScene, FaceRows, SectionId } from '../types';
 import { faceTexture, labelTexture } from './faces';
 import { RADIUS, glassMaterial } from './glass';
-import { COMPLETE, createMark } from './mark';
+import { COMPLETE, END, FALL, TUMBLE, TUMBLES, TUMBLE_LENGTH, whirl } from '../boot/times';
+import { createMark } from './mark';
 import { createTiles } from './tiles';
 
 const DISTANCE = 11;
@@ -47,8 +48,15 @@ const LABELS: Record<SectionId, [number, number, number]> = {
 };
 /** The view of the boot mark, with three equal faces: pitch and yaw. */
 const CORNER = [Math.atan(Math.SQRT1_2), -Math.PI / 4];
-/** The spin from the mark to the menu. It ends on a quarter turn, where the glass cube looks the same as at 0. */
-const SPIN = (-Math.PI * 3) / 2;
+/** The mark ends the boot on a quarter turn, where the glass cube looks the same as at 0. */
+const QUARTER = -Math.PI / 2;
+/** The axes of the tumble: it starts across the screen and ends upright. */
+const TUMBLE_FROM = new Vector3(-0.75, 0.55, 0.45).normalize();
+const TUMBLE_TO = new Vector3(0, 1, 0);
+
+/** The movement after a hard landing: down, up again, and to rest. Time in ms. */
+const recoil = (time: number, period: number) =>
+  time < 0 || time > period * 6 ? 0 : Math.sin((time / period) * Math.PI * 2) * Math.exp(-time / (period * 0.95));
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const { clamp, lerp } = MathUtils;
@@ -123,6 +131,7 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
   const rotation = new Quaternion();
   let cubeAlpha = 0;
   let zoom = 1;
+  const stretch = new Vector3(1, 1, 1);
   let wobble = 0;
   let labelAlpha = 0;
   let faceAlpha = 0;
@@ -174,7 +183,7 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
     );
     swayTurn.setFromEuler(sway);
     cube.quaternion.copy(swayTurn).multiply(rotation);
-    cube.scale.setScalar(zoom);
+    cube.scale.copy(stretch).multiplyScalar(zoom);
     blocks.quaternion.copy(swayTurn);
     blocks.scale.setScalar(zoom);
     scene.updateMatrixWorld();
@@ -262,46 +271,56 @@ export function createScene(canvas: HTMLCanvasElement, rows: FaceRows): CubeScen
     current = null;
     rotation.copy(FRONT);
     cube.position.y = 0;
+    stretch.set(1, 1, 1);
     mark.fade(0);
   }
 
   return {
     boot(onBeat) {
-      const TO_GLASS = COMPLETE + 900;
-      const LENGTH = TO_GLASS + 820;
       const beats: [number, BootBeat][] = [
         [COMPLETE, 'name'],
-        [TO_GLASS, 'glass'],
+        [TUMBLE, 'glass'],
       ];
       const beat = (time: number) => {
         while (beats.length && time >= beats[0][0]) onBeat(beats.shift()![1]);
       };
       let over = false;
+      const axis = new Vector3();
+      const spin = new Quaternion();
       mark.fade(1);
       cubeAlpha = labelAlpha = wobble = 0;
-      const done = tween('boot', LENGTH, (progress) => {
+      const done = tween('boot', END, (progress) => {
         if (over) return;
-        const time = progress * LENGTH;
+        const time = progress * END;
         beat(time);
-        // One fast spin takes the mark to the menu. The glass takes its place when the turn is fastest.
-        const m = clamp((time - TO_GLASS) / (LENGTH - TO_GLASS), 0, 1);
-        const spin = ease(m);
-        const pitch = lerp(CORNER[0], 0, spin);
-        const yaw = lerp(CORNER[1], SPIN, spin);
-        mark.group.quaternion.copy(euler(pitch, yaw));
-        rotation.copy(euler(pitch, yaw - SPIN));
+        // The two landings shake the mark: the first at its corner, the second in its middle and much harder.
+        const first = recoil(time - FALL, 210);
+        const second = recoil(time - COMPLETE, 230);
+        const tilt = euler(second * 0.05, 0, -first * 0.16 + second * 0.13);
+
+        // The mark tumbles over a few times and becomes the menu. The glass takes its place in the fast part.
+        const m = clamp((time - TUMBLE) / TUMBLE_LENGTH, 0, 1);
+        const turned = whirl(m);
+        axis.lerpVectors(TUMBLE_FROM, TUMBLE_TO, turned).normalize();
+        spin.setFromAxisAngle(axis, turned * TUMBLES * Math.PI * 2);
+        const pitch = lerp(CORNER[0], 0, turned);
+        const yaw = lerp(CORNER[1], QUARTER, turned);
+        mark.group.quaternion.copy(tilt).multiply(spin).multiply(euler(pitch, yaw));
+        rotation.copy(spin).multiply(euler(pitch, yaw - QUARTER));
         mark.place(time);
-        // The mark sinks a little when the small cube lands in it.
-        const hit = time - COMPLETE;
-        const shake = hit > 0 && hit < 420 ? Math.sin(hit / 34) * Math.exp(-hit / 95) * 0.09 : 0;
-        zoom = lerp(0.56, 1, spin);
-        mark.group.scale.setScalar(zoom * (1 - 0.015 * clamp(m * 5, 0, 1))); // just inside the glass
-        mark.group.position.y = lerp(0.14, 0, spin) - shake;
+
+        zoom = lerp(0.56, 1, turned);
+        // In the fast part the cube is as long as a bar.
+        const long = 1 + 0.95 * Math.sin(clamp(m / 0.62, 0, 1) * Math.PI) ** 1.5;
+        stretch.set(long, long ** -0.4, long ** -0.4);
+        // The mark is a quarter turn ahead of the glass, so its long side is another one.
+        mark.group.scale.set(stretch.z, stretch.y, stretch.x).multiplyScalar(zoom * (1 - 0.015 * clamp(m * 9, 0, 1))); // just inside the glass
+        mark.group.position.y = lerp(0.14, 0, turned) - first * 0.2 - second * 0.36;
         cube.position.y = mark.group.position.y;
-        mark.fade(1 - clamp((m - 0.34) / 0.24, 0, 1));
-        cubeAlpha = clamp((m - 0.28) / 0.22, 0, 1);
-        wobble = ease(clamp((m - 0.5) / 0.5, 0, 1));
-        labelAlpha = clamp((m - 0.62) / 0.3, 0, 1);
+        mark.fade(1 - clamp((m - 0.16) / 0.14, 0, 1));
+        cubeAlpha = clamp((m - 0.12) / 0.12, 0, 1);
+        wobble = ease(clamp((m - 0.55) / 0.45, 0, 1));
+        labelAlpha = clamp((m - 0.6) / 0.25, 0, 1);
         if (progress === 1) menu();
       });
       return {

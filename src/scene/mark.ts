@@ -15,6 +15,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { COMPLETE, FALL, LEAP, ROLL, SLAM } from '../boot/times';
 
 /**
  * The DC mark is one line that folds round a cube of 3 x 3 x 3 cells. The line never stops and never crosses itself.
@@ -67,13 +68,11 @@ const centre = ({ face, column, row }: Stop) =>
 const STEPS = PATH.map((stop, i): number => (i === 0 ? 0 : PATH[i - 1].face === stop.face ? 1 : 1.6));
 const TOTAL = STEPS.reduce((a, b) => a + b, 0);
 
-/** Time limits of the boot, in ms. */
-export const FALL = 420;
-export const ROLL = 1900;
-export const LEAP = 560;
-export const SLAM = 140;
-/** The moment when the mark is complete. */
-export const COMPLETE = FALL + ROLL + LEAP + SLAM;
+/** The moments when the small cube arrives at each cell, in ms. */
+export const LANDINGS = STEPS.map((_, i) => FALL + (STEPS.slice(0, i + 1).reduce((a, b) => a + b, 0) / TOTAL) * ROLL);
+
+/** Where each cell is on the screen: -1 is left, 1 is right. */
+export const SIDES = PATH.map((stop) => (centre(stop).x - centre(stop).z) / 3);
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -280,7 +279,7 @@ export function createMark() {
   );
   group.add(cubelet);
 
-  // The large cube that shows for a moment when the small one lands: pale glass faces, and all its edges.
+  // The large cube shows for a moment when the small one lands: grey violet faces that fade away, without bright edges.
   const ghost = new Mesh(
     new BoxGeometry(2, 2, 2),
     new ShaderMaterial({
@@ -288,7 +287,7 @@ export function createMark() {
       depthWrite: false,
       side: DoubleSide,
       blending: AdditiveBlending,
-      uniforms: { fade: { value: 0 }, reach: { value: 0 } },
+      uniforms: { fade: { value: 0 } },
       vertexShader: /* glsl */ `
         varying vec3 vP;
         varying vec3 vN;
@@ -299,24 +298,15 @@ export function createMark() {
         }`,
       fragmentShader: /* glsl */ `
         uniform float fade;
-        uniform float reach;
         varying vec3 vP;
         varying vec3 vN;
         void main() {
-          vec3 e = 1.0 - abs(vP);
-          vec3 n = abs(vN);
-          float edge = min(n.x > 0.5 ? 9.0 : e.x, min(n.y > 0.5 ? 9.0 : e.y, n.z > 0.5 ? 9.0 : e.z));
-          float width = fwidth(edge);
-          float lines = 1.0 - smoothstep(0.008 + width * 0.4, 0.008 + width * 1.6, edge);
-          float soft = exp(-edge * 7.0) * 0.16;
-          // Each face has its own grey. The faces at the back are visible through those in front.
-          float face = dot(vN, vec3(0.05, 0.17, 0.12)) + 0.10;
-          face *= gl_FrontFacing ? 1.0 : 0.55;
-          // The light goes out from the corner where the small cube lands.
-          float gone = distance(vP, vec3(1.0, 1.0, -1.0));
-          float front = smoothstep(0.7, 0.0, abs(gone - reach)) * 0.5;
-          vec3 c = vec3(0.80, 0.80, 0.94) * (lines * (gl_FrontFacing ? 0.85 : 0.30) + soft + face + front * (soft + face + lines));
-          gl_FragColor = vec4(c * fade * step(gone, reach), 1.0);
+          // Each face has its own grey. The faces at the back are a little visible through those in front.
+          float face = dot(vN, vec3(-0.02, 0.14, 0.24)) + 0.32;
+          face *= gl_FrontFacing ? 1.0 : 0.30;
+          // The light starts at the corner where the small cube lands, and it leaves this corner last.
+          float near = 1.0 - distance(vP, vec3(1.0, 1.0, -1.0)) / 3.6;
+          gl_FragColor = vec4(vec3(0.70, 0.64, 0.98) * face * (0.75 + 0.65 * near) * fade, 1.0);
         }`,
     }),
   );
@@ -365,9 +355,8 @@ export function createMark() {
       const leap = clamp((landed - ROLL) / LEAP);
       const slam = clamp((landed - ROLL - LEAP) / SLAM);
 
-      ghost.material.uniforms.fade.value = landed < 0 ? 0 : (1 - clamp(landed / 850)) ** 1.6 * 1.5;
+      ghost.material.uniforms.fade.value = landed < 0 ? 0 : (1 - clamp(landed / 1000)) ** 2.2;
       ghost.visible = ghost.material.uniforms.fade.value > 0;
-      ghost.material.uniforms.reach.value = 0.9 + landed / 60;
 
       // The tiles melt into letters when the small cube falls into the line.
       const m = clamp((after + 30) / 420);
@@ -387,16 +376,16 @@ export function createMark() {
         glow.value = (1 - clamp(landed / 260)) * 0.9;
       } else {
         done.value = PATH.length - 1 + leap * 4;
-        // Up in an arc over the top corner. It grows on the way, stops for a moment, and falls into the line.
-        const across = smooth(clamp((leap - 0.12) / 0.8));
-        const rise = 1 - (1 - leap) ** 2.6;
+        // Up in an arc over the top corner. It grows on the way, turns once more in the air, and falls into the line.
+        const across = smooth(clamp((leap - 0.1) / 0.6));
+        const rise = 1 - (1 - leap) ** 3.2;
         const high = 2.35;
         cubelet.position.lerpVectors(end, seat, across);
         cubelet.position.y = end.y + (high - end.y) * rise + (seat.y - high) * slam * slam;
-        cubelet.position.x += Math.sin(clamp(leap / 0.8) * Math.PI) * 0.35;
-        cubelet.quaternion.setFromAxisAngle(LEFT.out, smooth(clamp(leap / 0.85)) * Math.PI);
+        cubelet.position.x += Math.sin(clamp(leap / 0.7) * Math.PI) * 0.35;
+        cubelet.quaternion.setFromAxisAngle(LEFT.out, (1 - (1 - clamp(leap / 0.97)) ** 1.7) * Math.PI * 3);
         cubelet.position.lerp(home, melt.value);
-        const size = lerp(CELL, SMALL, smooth(clamp((leap - 0.2) / 0.75)));
+        const size = lerp(CELL, SMALL, smooth(clamp((leap - 0.12) / 0.6)));
         cubelet.scale.setScalar(lerp(size, CORE, melt.value)).setY(lerp(size, CORE * 2 - 2, melt.value));
         glow.value = smooth(leap) * 0.3 * (1 - clamp(after / 260));
       }
