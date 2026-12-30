@@ -10,6 +10,8 @@ const PICTURES: Record<string, string> = {
   headset: '#1f4a8c ............/...wwwwww.../..ww....ww../.ww......ww./.w........w./cc........cc/cc........cc/cc........cc/.c........c./..........w./......yywww./............',
   payment: '#5a2a86 ............/............/.cccccccccc./.cccccccccc./.kkkkkkkkkk./.kkkkkkkkkk./.cccccccccc./.cyyccccccc./.cyycccwwwc./.cccccccccc./............/............',
   car: '#17375e ............/............/...wwwwww.../..wkkwkkkw../..wkkwkkkkw./.rrrrrrrrrrr/rrrrrrrrrrry/rrrrrrrrrrrr/rrkkrrrrkkrr/.kssk..kssk./..kk....kk../............',
+  bell: '#1f4a8c ............/.....yy...../....yyyy..../...yyyyyy.../...yyyyyy.../...yyyyyy.../..yyyyyyyy../..yyyyyyyy../.yyyyyyyyyy./............/.....oo...../............',
+  coins: '#1b4a3c ............/.......yyyy./.......oooo./.......yyyy./.......oooo./.yyyy..yyyy./.oooo..oooo./.yyyy..yyyy./.oooo..oooo./.yyyy..yyyy./.oooo..oooo./............',
   monitor: '#3b2a7a ............/.ssssssssss./.skkkkkkkks./.skkrrrkkks./.skrrrrrrks./.skrrrrrrks./.skkwkkwkks./.skkkkkkkks./.ssssssssss./....ssss..../..ssssssss../............',
   upload: '#0a4a8c ............/....wwww..../..wwwwwwww../.wwwwbbwwww./wwwwbbbbwwww/wwwbbbbbbwww/wwwwwbbwwwww/.wwwwbbwwww./.....cc...../.....cc...../.....cc...../............',
   warning: '#7a2430 ............/.....yy...../....yyyy..../....ykky..../...yykkyy.../...yykkyy.../..yyykkyyy../..yyyyyyyy../.yyyykkyyyy./.yyyyyyyyyy./............/............',

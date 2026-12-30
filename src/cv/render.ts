@@ -69,7 +69,13 @@ function cards(id: SectionId, heading: string, help: string, all: Card[]): strin
   );
 }
 
+/** A stack can have a version: "Java 21" is the skill "Java". */
+const plain = (item: string) => item.replace(/ \d+$/, '');
+
 export function renderCv(cv: CV): string {
+  const technologies = (company: string) => [
+    ...new Set(cv.keyProjects.filter((project) => project.company === company).flatMap(({ stack }) => stack.map(plain))),
+  ];
   const experience = cards('experience', 'Experience', `The work and education of ${cv.name}.`, [
     {
       name: 'Work',
@@ -78,7 +84,7 @@ export function renderCv(cv: CV): string {
         title: job.role,
         box: job.period,
         line: job.company,
-        more: `<p>${esc(job.summary)}</p>${list(job.highlights)}${job.stack ? stack(job.stack) : ''}`,
+        more: `<p>${esc(job.summary)}</p>${list(job.highlights)}${stack(technologies(job.company))}`,
       })),
     },
     {
@@ -86,8 +92,8 @@ export function renderCv(cv: CV): string {
       files: cv.keyProjects.map((project) => ({
         icon: project.icon,
         title: project.title,
-        box: project.client,
-        line: 'Critical TechWorks',
+        box: project.company,
+        line: project.context,
         more: `${list(project.highlights)}${stack(project.stack)}`,
       })),
     },
@@ -113,14 +119,10 @@ export function renderCv(cv: CV): string {
     )
     .join('');
 
-  // A skill was used where its name is in the stack. "Java 21" in a stack is the skill "Java".
-  const places = [
-    ...cv.experience.map(({ company, stack }) => ({ name: company, stack: stack ?? [] })),
-    ...cv.keyProjects,
-    ...cv.repositories,
-  ];
+  // A skill was used where its name is in the stack.
+  const places = [...cv.keyProjects, ...cv.repositories];
   const used = (skill: string) =>
-    places.filter(({ stack }) => stack.some((item) => item.replace(/ \d+$/, '') === skill)).map(({ name }) => name);
+    places.filter(({ stack }) => stack.some((item) => plain(item) === skill)).map(({ name }) => name);
   const skills = cards(
     'skills',
     'Skills',

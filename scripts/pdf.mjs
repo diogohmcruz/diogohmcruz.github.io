@@ -114,26 +114,26 @@ section(
   cv.experience,
   (job) =>
     heightOf(`${job.role} - ${job.company}`, BOLD, TITLE_SIZE) +
-    heightOf(job.period) +
     heightOf(job.summary) +
-    (job.stack ? heightOf(stackLine(job.stack)) : 0) +
     bulletsHeight(job.highlights),
   (job) => {
+    const y = doc.y;
+    write(job.period, { color: MUTED, align: 'right' });
+    doc.y = y;
     write(`${job.role} - ${job.company}`, { font: BOLD, size: TITLE_SIZE });
-    write(job.period, { color: MUTED });
     write(job.summary);
     job.highlights.forEach(bullet);
-    if (job.stack) write(stackLine(job.stack), { color: MUTED });
   },
 );
 
+const projectTitle = ({ title, company, context }) => `${title} - ${company}${context.startsWith('For ') ? `, f${context.slice(1)}` : ''}`;
 section(
   'Key projects',
   cv.keyProjects,
   (project) =>
-    heightOf(`${project.title} - ${project.client}`, BOLD, TITLE_SIZE) + bulletsHeight(project.highlights) + heightOf(stackLine(project.stack)),
+    heightOf(projectTitle(project), BOLD, TITLE_SIZE) + bulletsHeight(project.highlights) + heightOf(stackLine(project.stack)),
   (project) => {
-    write(`${project.title} - ${project.client}`, { font: BOLD, size: TITLE_SIZE });
+    write(projectTitle(project), { font: BOLD, size: TITLE_SIZE });
     project.highlights.forEach(bullet);
     write(stackLine(project.stack), { color: MUTED });
   },

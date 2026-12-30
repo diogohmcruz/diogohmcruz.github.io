@@ -6,7 +6,7 @@ export const cv: CV = {
   title: 'Senior Software Engineer',
   summary:
     'I develop back ends with Java, event-driven services and cloud platforms. Since 2019 I have worked on contact centers, ' +
-    'payments and car production. I value clear intentions and goals, open communication and engineering excellence.',
+    'payments and car production. I value transparency, open communication and engineering excellence.',
   location: 'Porto, Portugal',
   links: [
     { label: 'LinkedIn', url: 'https://www.linkedin.com/in/bluedi/' },
@@ -22,30 +22,24 @@ export const cv: CV = {
       summary:
         'Backend microservices for AI-powered Quality Management in a cloud contact center, mainly for agent coaching and alerts.',
       highlights: [
-        'Improved the performance of high-latency APIs through analysis and batched data requests.',
-        'Added Redis caching and migrated a service to Valkey.',
-        'Developed role-based and tag-based data visibility controls.',
-        'Refactored complex risk calculation logic into small, testable components.',
-        'Improved observability with request tracing, structured logs and service metrics.',
-        'Design REST APIs and event-driven services, and write the technical designs and user stories.',
-        'Deploy to production in the US, Canada, the UK and the EU, and correct production defects.',
-        'Review code, automate tests and pipelines, and correct security vulnerabilities.',
+        'Design, develop and maintain REST APIs and event-driven services.',
+        'Write technical designs and user stories, and clarify requirements with product and other engineers.',
+        'Review code and keep quality high with automated tests and CI/CD pipelines.',
+        'Deploy services to production in the US, Canada, the UK and the EU.',
+        'Monitor services and correct production defects.',
+        'Correct security vulnerabilities in code and dependencies.',
       ],
-      stack: ['Java', 'Spring Boot', 'Microservices', 'Google Cloud', 'Datastore', 'BigQuery', 'Cloud Tasks', 'Redis', 'Valkey', 'GitLab CI/CD'],
     },
     {
       role: 'Senior Java Developer',
       company: 'Planet',
       period: 'Feb 2025 - Jul 2026',
       icon: 'payment',
-      summary: 'Merchant account and payments processing system.',
+      summary: 'Merchant accounts and payments: back ends, front ends and batch pipelines (see Key projects).',
       highlights: [
-        'Developed Java back ends and front ends for critical payment workflows, from transaction processing to T+1 settlement.',
-        'Built and operated event-driven batch pipelines with reliable, idempotent and auditable transactions.',
-        'Improved the performance and scalability of batch processing, which let the platform support new customers.',
-        'Processed and reconciled high volumes of financial data, with high correctness, resilience and integrity.',
+        'Developed and maintained critical payment workflows in Java.',
+        'Operated batch pipelines for high volumes of financial data.',
       ],
-      stack: ['Java 8', 'Java 17', 'Cron', 'Shell scripting', 'Datadog', 'Scrum'],
     },
     {
       role: 'Senior Software Development Engineer',
@@ -111,10 +105,40 @@ export const cv: CV = {
   ],
   keyProjects: [
     {
+      name: 'Five9 Quality Management',
+      icon: 'bell',
+      title: 'AI-powered Quality Management: Agent Coaching and Alerts',
+      company: 'Five9',
+      context: 'Cloud contact center',
+      highlights: [
+        'Improved the performance of high-latency APIs through analysis and batched data requests.',
+        'Added Redis caching and migrated a service to Valkey.',
+        'Developed role-based and tag-based data visibility controls.',
+        'Refactored complex risk calculation logic into small, testable components.',
+        'Improved observability with request tracing, structured logs and service metrics.',
+      ],
+      stack: ['Java', 'Spring Boot', 'Microservices', 'Google Cloud', 'Datastore', 'BigQuery', 'Cloud Tasks', 'Redis', 'Valkey', 'GitLab CI/CD'],
+    },
+    {
+      name: 'Planet Payments',
+      icon: 'coins',
+      title: 'Merchant Account and Payments Processing System',
+      company: 'Planet',
+      context: 'Payments',
+      highlights: [
+        'Developed Java back ends and front ends for critical payment workflows, from transactions to T+1 settlement.',
+        'Built and operated event-driven batch pipelines with reliable, idempotent and auditable transactions.',
+        'Improved the performance and scalability of batch processing, which let the platform support new customers.',
+        'Processed and reconciled high volumes of financial data, with high correctness, resilience and integrity.',
+      ],
+      stack: ['Java 8', 'Java 17', 'Cron', 'Shell scripting', 'Datadog', 'Scrum'],
+    },
+    {
       name: 'Vehicle Status UI',
       icon: 'monitor',
       title: 'Global Vehicle Status: UI Modernization and UX Improvement',
-      client: 'BMW',
+      company: 'Critical TechWorks',
+      context: 'For BMW',
       highlights: [
         'Redesigned the user interface for the analysis of the vehicle status, after the cloud migration.',
         'Improved usability and operational efficiency for global stakeholders.',
@@ -125,7 +149,8 @@ export const cv: CV = {
       name: 'Vehicle Status Cloud',
       icon: 'upload',
       title: 'Global Vehicle Status: Cloud Migration',
-      client: 'BMW',
+      company: 'Critical TechWorks',
+      context: 'For BMW',
       highlights: [
         'Migrated a legacy after-sales platform to cloud-native microservices, with high availability and horizontal scalability.',
         'Kept full backward compatibility during the migration.',
@@ -137,7 +162,8 @@ export const cv: CV = {
       name: 'Defect Management',
       icon: 'warning',
       title: 'Real-Time Defect Management Platform',
-      client: 'BMW',
+      company: 'Critical TechWorks',
+      context: 'For BMW',
       highlights: [
         'Led the development of a production defect management system for manufacturing plants.',
         'Designed a CQRS architecture with Apache Kafka for data consistency and scalability, and documented it in UML.',
@@ -150,7 +176,8 @@ export const cv: CV = {
       name: 'Learning and Events',
       icon: 'book',
       title: 'Enterprise Learning and Events Platform',
-      client: 'Critical TechWorks',
+      company: 'Critical TechWorks',
+      context: 'For all employees',
       highlights: [
         'Worked on a company-wide platform that puts employee training and corporate events in one place.',
         'Made the learning resources easier to find across the organization.',
