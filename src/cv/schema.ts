@@ -18,7 +18,7 @@ export interface CV {
   /** Each group is one memory card of the Skills screen, with 12 places. `area` groups the skills in the PDF. */
   skills: { group: string; items: Skill[] }[];
 }
-export interface Entry {
+interface Entry {
   icon: string;
   title: string;
   /** A shorter title for the banner. */
@@ -30,7 +30,7 @@ export interface Entry {
   url?: string;
 }
 /** The page finds where a skill was used: it looks for `name` in the `stack` of each project and repository. */
-export interface Skill {
+interface Skill {
   name: string;
   /** A shorter name for the banner. */
   short?: string;

@@ -1,4 +1,5 @@
 import './boot.css';
+import { still } from '../still';
 import type { CubeScene } from '../types';
 import { LIGHT } from './times';
 
@@ -38,8 +39,7 @@ export function powerOn(root: HTMLElement, profile: string, onPress: (sound: boo
       const ready = onPress(sound);
       screen.classList.add('on');
       screen.inert = true;
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      await Promise.all([ready, new Promise((done) => setTimeout(done, still ? 500 : LIGHT))]);
+      await Promise.all([ready, new Promise((done) => setTimeout(done, still() ? 500 : LIGHT))]);
       resolve();
       setTimeout(() => screen.remove(), 60); // the next picture is there first
     };

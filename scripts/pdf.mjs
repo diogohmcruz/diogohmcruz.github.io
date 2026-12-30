@@ -1,7 +1,6 @@
 // Generates public/cv.pdf from src/cv/data.ts.
 // Node removes the TypeScript types itself, so the .ts file is imported directly.
 import { createWriteStream } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import { finished } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
@@ -26,7 +25,6 @@ const doc = new PDFDocument({
 });
 const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
 
-await mkdir(new URL('../public/', import.meta.url), { recursive: true });
 const stream = doc.pipe(createWriteStream(output));
 
 function style(font = FONT, size = SIZE, color = TEXT) {
@@ -75,7 +73,7 @@ function section(title, entries, measure, draw, gap = 4) {
   }
 }
 
-const readableUrl = (url) => url.replace(/^(https?:\/\/(www\.)?|mailto:|tel:)/, '').replace(/\/$/, '');
+const readableUrl = (url) => url.replace(/^(https?:\/\/(www\.)?|mailto:)/, '').replace(/\/$/, '');
 
 // Header
 write(cv.name, { font: BOLD, size: 22 });

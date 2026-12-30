@@ -136,10 +136,5 @@ export function createTiles() {
       mesh.instanceMatrix.needsUpdate = true;
       picture.needsUpdate = true;
     },
-    dispose() {
-      geometry.dispose();
-      material.dispose();
-      mesh.dispose();
-    },
   };
 }

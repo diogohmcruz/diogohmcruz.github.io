@@ -12,7 +12,7 @@ const GLYPHS: Record<string, string> = {
   ':': '00040000000400', '#': '0A0A1F0A1F0A0A', '?': '0E110102040004',
 };
 
-export interface Glyph {
+interface Glyph {
   width: number;
   dots: [x: number, y: number][];
 }

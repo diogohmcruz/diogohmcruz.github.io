@@ -7,7 +7,6 @@ export type Faces = Record<SectionId, Face>;
 /** name: the mark is complete. glass: the mark becomes the menu. */
 export type BootBeat = 'name' | 'glass';
 
-/** src/scene/index.ts exports: createScene(canvas, content): CubeScene */
 export interface CubeScene {
   /** Play the boot animation. `onBeat` fires at each key moment. `skip` jumps to the menu. */
   boot(onBeat: (beat: BootBeat) => void): { done: Promise<void>; skip(): void };
@@ -27,12 +26,10 @@ export interface CubeScene {
   close(): Promise<void>;
   /** Make one label of the menu face brighter. */
   highlight(section: SectionId | null): void;
-  dispose(): void;
 }
 
 export type SoundName = 'power' | 'move' | 'select' | 'back' | 'boot';
 
-/** src/audio/index.ts exports: createAudio(): AudioController */
 export interface AudioController {
   readonly enabled: boolean;
   setEnabled(on: boolean): void;

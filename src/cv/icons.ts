@@ -1,12 +1,11 @@
 // Runs in Node, at build time: the HTML and the styles of the pictures that scripts/icons makes.
-import { readFileSync } from 'node:fs';
+import list from './icons.json' with { type: 'json' };
 
-const LIST = new URL('./icons.json', import.meta.url);
-const read = (): Record<string, { tile: string; frames: number }> => JSON.parse(readFileSync(LIST, 'utf8'));
+const pictures: Record<string, { tile: string; frames: number }> = list;
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 function tile(name: string): string {
-  const found = read()[name];
+  const found = pictures[name];
   if (!found) throw new Error(`No picture with the name "${name}". Run "npm run icons".`);
   return found.tile;
 }
@@ -39,6 +38,6 @@ function lettering(title: string): string {
 
 /** The number of frames of each picture. src/pictures.ts gets the files. */
 export const iconStyles = () =>
-  Object.entries(read())
+  Object.entries(pictures)
     .map(([name, { frames }]) => `.icon-${name}{--frames:${frames}}`)
     .join('');

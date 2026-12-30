@@ -340,7 +340,7 @@ export const SCENES: Record<string, Scene> = {
         return solid(box(0.055, h, 0.055, 0.02), GREEN, glow(0.7)).at(-0.255 + i * 0.17, h - 0.36);
       });
       return all(
-        solid(both(ring(0.68, 0.085), (x, y) => -y - 0.02), WHITE).at(0, 0.02),
+        solid(both(ring(0.68, 0.085), (_x, y) => -y - 0.02), WHITE).at(0, 0.02),
         cup(-1), cup(1), ...bars,
         solid(join(rod([0.66, -0.36, 0.05], [0.44, -0.72, 0.3], 0.045), rod([0.44, -0.72, 0.3], [0.2, -0.76, 0.4], 0.045)), SILVER, METAL),
         solid(ball(0.11), YELLOW).at(0.16, -0.76, 0.42),

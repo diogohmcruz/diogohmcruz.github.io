@@ -265,11 +265,9 @@ export function createMark() {
       vertexShader: /* glsl */ `
         varying vec3 vNormal;
         varying vec3 vP;
-        varying vec3 vMark;
         void main() {
           vNormal = normalize(mat3(modelMatrix) * normal);
           vP = position * 2.0;
-          vMark = position * 2.0;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */ `
@@ -278,7 +276,6 @@ export function createMark() {
         uniform float sunk;
         varying vec3 vNormal;
         varying vec3 vP;
-        varying vec3 vMark;
         ${COMMON}
         void main() {
           vec3 e = 1.0 - abs(vP);
@@ -287,7 +284,7 @@ export function createMark() {
           c += vec3(0.22, 0.20, 0.28) * (1.0 - smoothstep(0.01, 0.06, rim)) * (1.0 - sunk) + glow * vec3(0.4, 0.38, 0.5);
           // At the end it is behind the letters, in their shade.
           c *= mix(1.0, mix(0.30, 0.46, smoothstep(0.5, 0.9, vNormal.y)), sunk);
-          c += glint(vMark) * sunk * 0.35;
+          c += glint(vP) * sunk * 0.35;
           gl_FragColor = vec4(c, fade);
         }`,
     }),
@@ -408,12 +405,6 @@ export function createMark() {
     fade(value: number) {
       group.visible = value > 0;
       shared.fade.value = value;
-    },
-    dispose() {
-      for (const mesh of [letters, cubelet, ghost]) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
     },
   };
 }

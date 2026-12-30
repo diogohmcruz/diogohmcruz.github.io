@@ -6,13 +6,13 @@ import { previewFaces } from './cv/preview';
 import { assemble, renderLeds } from './led';
 import { drawIcon } from './led/icons';
 import { createScene } from './scene';
+import { still } from './still';
 import type { CubeScene, SectionId } from './types';
 
 const html = document.documentElement;
-html.classList.add('js');
-
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const all = <T extends HTMLElement>(selector: string, root: ParentNode = document) => [...root.querySelectorAll<T>(selector)];
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const menu = $('#menu');
 const enter = $<HTMLButtonElement>('#enter');
@@ -36,10 +36,10 @@ try {
 }
 
 /**
- * boot   -> the start animation
+ * boot   -> the start screen, and then the start animation
  * menu   -> the cube with the four labels
  * face   -> the cube with one section in front
- * screen -> the dot display with the details
+ * screen -> the details of the section
  */
 type State = 'boot' | 'menu' | 'face' | 'screen';
 let state: State = 'menu';
@@ -48,14 +48,14 @@ let ticket = 0;
 let leaving = false; // the cube dissolves
 
 const isSection = (value: string | undefined): value is SectionId => !!value && value in panels;
-const pages = (id: SectionId) => all('article', panels[id]).filter((a) => a.parentElement!.classList.contains('screen'));
-const page: Record<string, number> = {};
+const projects = all('article', panels.projects);
+let page = 0; // the project on the screen
 const cards: Partial<Record<SectionId, Cards>> = {};
 for (const [id, panel] of Object.entries(panels)) {
   if (panel.classList.contains('cards')) cards[id as SectionId] = createCards(panel, () => void audio.play('move'));
 }
 // The pictures come while the first animation runs, so the cubes are complete when a panel opens.
-window.addEventListener('load', () => setTimeout(() => Object.values(cards).forEach((one) => one.load()), 800));
+addEventListener('load', () => setTimeout(() => Object.values(cards).forEach((one) => one.load()), 800));
 const links = all<HTMLAnchorElement>('.slots a');
 let link = 0;
 let tapped = -1; // the link that a finger selected: the next tap opens it
@@ -65,10 +65,9 @@ function update(to: State) {
   html.dataset.state = to;
   menu.hidden = to !== 'menu';
   enter.hidden = to !== 'face';
-  const paged = to === 'screen' && !!section && panels[section].classList.contains('pages');
-  const grid = to === 'screen' && !!section && !!cards[section];
-  const chooses = paged || grid || (to === 'screen' && section === 'about');
-  stick.hidden = !(to === 'menu' || chooses);
+  const paged = to === 'screen' && section === 'projects';
+  const grid = to === 'screen' && !!cards[section!];
+  stick.hidden = to === 'boot' || to === 'face';
   stick.toggleAttribute('data-row', to === 'screen' && !grid); // only left and right are active
   stick.querySelector('span')!.textContent = to === 'menu' ? 'Menu Selection' : 'Select';
   stick.querySelector('.touch')!.textContent = paged ? 'Swipe' : 'Tap';
@@ -76,11 +75,6 @@ function update(to: State) {
   back.querySelector('span')!.textContent = to === 'screen' ? 'Finish' : 'Cancel';
   confirm.hidden = !(to === 'face' || (to === 'screen' && section === 'about'));
   previous.hidden = next.hidden = !paged;
-  if (paged) {
-    const color = getComputedStyle(panels[section!]).getPropertyValue('--lit');
-    previous.style.setProperty('--lit', color);
-    next.style.setProperty('--lit', color);
-  }
   for (const [id, panel] of Object.entries(panels)) panel.hidden = !(to === 'screen' && id === section);
   record();
 }
@@ -100,14 +94,14 @@ function record() {
   if (travelling) return;
   const depth = DEPTH[state];
   const now: Step = history.state ?? { depth, base: depth, section };
-  const page = location.pathname + location.search;
+  const address = location.pathname + location.search;
   if (depth > now.depth) {
     // One entry for each step, also without WebGL, where the menu opens a screen at once.
-    for (let next = now.depth + 1; next <= depth; next++) history.pushState({ ...now, depth: next, section }, '', next === 2 ? `#${section}` : page);
+    for (let step = now.depth + 1; step <= depth; step++) history.pushState({ ...now, depth: step, section }, '', step === 2 ? `#${section}` : address);
   } else if (depth < now.depth && now.depth > now.base) {
     travelling = true;
     history.go(Math.max(depth, now.base) - now.depth);
-  } else history.replaceState({ depth, base: Math.min(depth, now.base), section }, '', depth === 2 ? `#${section}` : page);
+  } else history.replaceState({ depth, base: Math.min(depth, now.base), section }, '', depth === 2 ? `#${section}` : address);
 }
 addEventListener('popstate', () => {
   if (travelling) {
@@ -135,34 +129,35 @@ addEventListener('popstate', () => {
   if (!leaving) record();
 });
 
+/** The scene measures the cube, in pixels: half the width of its front face, and its centre from the top. */
+const measure = (name: '--half' | '--middle', other: number) => parseFloat(html.style.getPropertyValue(name)) || other;
+const halfSide = () => measure('--half', 200);
+
 const leds = (id: SectionId) => all('.led', panels[id]).filter((led) => led.offsetParent !== null);
 
-function turnPage(id: SectionId, index: number) {
-  const list = pages(id);
-  page[id] = Math.min(list.length - 1, Math.max(0, index));
-  list.forEach((article, i) => {
-    article.hidden = i !== page[id];
+function turnPage(index: number) {
+  page = Math.min(projects.length - 1, Math.max(0, index));
+  projects.forEach((article, i) => {
+    article.hidden = i !== page;
     article.style.transform = article.style.opacity = '';
   });
-  previous.disabled = page[id] === 0;
-  next.disabled = page[id] === list.length - 1;
+  previous.disabled = page === 0;
+  next.disabled = page === projects.length - 1;
 }
 
 /** Menu face -> section face, or section face -> menu face. `turned`: the visitor did it by hand. */
 async function show(id: SectionId | null, turned = false) {
   const from = section;
   letGo();
-  const own = ++ticket;
+  ++ticket;
   void audio.play(id ? 'move' : 'back');
   section = id;
-  scene?.highlight(null);
   if (id && !scene) return open();
   update(id ? 'face' : 'menu');
   if (id) confirm.focus({ preventScroll: true });
   else menu.querySelector<HTMLButtonElement>(`[data-section="${from}"]`)?.focus({ preventScroll: true });
-  if (!id) scene?.highlight(null);
+  scene?.highlight(null);
   if (!turned) await scene?.show(id);
-  return own === ticket;
 }
 
 /** Section face -> screen. */
@@ -173,23 +168,22 @@ async function open(instant = false) {
   letGo();
   leaving = true;
   void audio.play('select');
-  const box = getComputedStyle(html);
   const leave = instant ? scene?.rest(id) : scene?.open();
-  if (!instant && scene) await new Promise((resolve) => setTimeout(resolve, 260));
+  if (!instant && scene) await wait(260);
   leaving = false;
   if (own !== ticket) return;
   update('screen');
   cards[id]?.load(true);
-  if (panels[id].classList.contains('pages')) turnPage(id, page[id] ?? 0);
+  if (id === 'projects') turnPage(page);
   panels[id].scrollTop = 0;
   await document.fonts.ready;
   renderLeds(leds(id));
   panels[id].querySelector<HTMLElement>('h2')!.focus({ preventScroll: true });
   if (id === 'about') select(link, false);
   if (!instant) {
-    const middle = { x: innerWidth / 2, y: parseFloat(box.getPropertyValue('--middle')) || innerHeight / 2 };
+    const middle = { x: innerWidth / 2, y: measure('--middle', innerHeight / 2) };
     cards[id]?.enter(middle);
-    void assemble(leds(id), { ...middle, radius: (parseFloat(box.getPropertyValue('--half')) || 200) * 1.1 });
+    void assemble(leds(id), { ...middle, radius: halfSide() * 1.1 });
   }
   await leave;
 }
@@ -219,11 +213,10 @@ const goOn = () => {
 function browse(step: number) {
   if (state !== 'screen' || !section) return;
   if (section === 'about') return select(link + step);
-  if (cards[section]) return void cards[section]!.move(step < 0 ? 'ArrowLeft' : 'ArrowRight');
-  if (!panels[section].classList.contains('pages')) return;
-  const before = page[section];
-  turnPage(section, before + step);
-  if (page[section] === before) return;
+  if (section !== 'projects') return cards[section]!.move(step < 0 ? 'ArrowLeft' : 'ArrowRight');
+  const before = page;
+  turnPage(before + step);
+  if (page === before) return;
   void audio.play('move');
   renderLeds(leds(section));
   void assemble(leds(section));
@@ -236,7 +229,7 @@ addEventListener('pointerdown', (e) => (pointer = e.pointerType), true);
 const banner = document.createElement('div');
 banner.className = 'banner';
 banner.setAttribute('aria-hidden', 'true');
-banner.innerHTML = '<canvas></canvas><p style="margin:0"><strong></strong><small></small></p>';
+banner.innerHTML = '<canvas></canvas><p><strong></strong><small></small></p>';
 $('.slots').after(banner);
 function select(index: number, noise = true) {
   link = (index + links.length) % links.length;
@@ -269,8 +262,7 @@ links.forEach((a, i) => {
 async function visit(id: SectionId) {
   void show(id);
   const own = ticket;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  await new Promise((resolve) => setTimeout(resolve, still ? 0 : 600));
+  await wait(still() ? 0 : 600);
   if (own === ticket && state === 'face' && !hold?.grip) void open();
 }
 menu.addEventListener('click', (event) => {
@@ -342,41 +334,38 @@ function letGo() {
   hold = null;
   delete html.dataset.hold;
 }
-const halfSide = () => parseFloat(html.style.getPropertyValue('--half')) || 200;
 
 function gripFor(e: PointerEvent, across: boolean): Hold['grip'] {
   if (scene && (state === 'menu' || state === 'face') && !leaving) return 'cube';
-  const paged = state === 'screen' && panels[section!].classList.contains('pages');
+  const paged = state === 'screen' && section === 'projects';
   return paged && across && e.pointerType !== 'mouse' ? 'page' : null; // a mouse selects text
 }
 
 /** The page under the finger. At the two ends it gives way a little only. */
 function slide(dx: number) {
-  const article = pages(section!)[page[section!]];
+  const article = projects[page];
   const free = dx < 0 ? !next.disabled : !previous.disabled;
   article.style.transform = `translateX(${free ? dx : dx * 0.2}px)`;
   article.style.opacity = String(free ? 1 - Math.min(0.7, Math.abs(dx) / innerWidth) : 1);
 }
 /** The end of the slide: the next page comes from the side, or the same page goes back to its place. */
 async function flip(dx: number, speed: number) {
-  const id = section!;
-  const article = pages(id)[page[id]];
+  const article = projects[page];
   const { transform, opacity } = article.style;
   const step = dx < 0 ? 1 : -1;
   const free = step > 0 ? !next.disabled : !previous.disabled;
   const far = Math.abs(dx) > innerWidth * 0.11 || (Math.abs(speed) > 0.2 && speed * dx > 0);
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const move = (one: HTMLElement, frames: Keyframe[], duration: number, easing: string) =>
-    one.animate(frames, { duration: still ? 0 : duration, easing, fill: 'backwards' }).finished.catch(() => {});
+    one.animate(frames, { duration: still() ? 0 : duration, easing, fill: 'backwards' }).finished.catch(() => {});
   const here = { transform: 'none', opacity: 1 };
   if (free && far) {
     await move(article, [{ transform, opacity }, { transform: `translateX(${step * -70}vw)`, opacity: 0 }], 130, 'ease-in');
-    if (state !== 'screen' || section !== id || hold?.grip) return;
+    if (state !== 'screen' || section !== 'projects' || hold?.grip) return;
     void audio.play('move');
-    turnPage(id, page[id] + step);
-    panels[id].scrollTop = 0;
-    renderLeds(leds(id));
-    void move(pages(id)[page[id]], [{ transform: `translateX(${step * 60}vw)`, opacity: 0 }, here], 260, 'cubic-bezier(.2, .8, .3, 1)');
+    turnPage(page + step);
+    panels.projects.scrollTop = 0;
+    renderLeds(leds('projects'));
+    void move(projects[page], [{ transform: `translateX(${step * 60}vw)`, opacity: 0 }, here], 260, 'cubic-bezier(.2, .8, .3, 1)');
   } else {
     article.style.transform = article.style.opacity = '';
     void move(article, [{ transform, opacity }, here], 240, 'cubic-bezier(.2, .8, .3, 1)');
@@ -427,6 +416,8 @@ function drop(e: PointerEvent) {
   const dy = e.clientY - y;
   const old = trail.find((p) => e.timeStamp - p.time < 100);
   const time = old && ended ? e.timeStamp - old.time : 0;
+  // On the cube, the page does not wait for the click of the browser: a phone does not always send it.
+  const press = tap && finger && scene && from.target && from.target !== sound && (state === 'menu' || state === 'face');
   /** In pixels for each ms. */
   const speed = (now: number, before = 0) => (time > 10 && !tap ? (now - before) / time : 0);
   if (grip === 'cube') {
@@ -435,13 +426,11 @@ function drop(e: PointerEvent) {
     const id = scene!.release(speed(e.clientX, old?.x) * scale, speed(e.clientY, old?.y) * scale, tap ? section : undefined);
     if (id !== section) void show(id, true);
   } else if (grip === 'page') void flip(ended && !tap ? dx : 0, speed(e.clientX, old?.x));
-  else if (tap && finger && scene && from.target && from.target !== sound && (state === 'menu' || state === 'face')) {
-    // On the cube, the page does not wait for the click of the browser: a phone does not always send it.
-  } else {
+  else if (!press) {
     if (!ended || state === 'boot' || Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
     const across = Math.abs(dx) > Math.abs(dy);
     if (state === 'menu') void show(arrows[across ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown']);
-    else if (state === 'screen' && across && e.pointerType !== 'mouse') browse(dx < 0 ? 1 : -1);
+    else if (state === 'screen' && across && finger) browse(dx < 0 ? 1 : -1);
     else return;
   }
   // The browser can send its own click a little later.
@@ -480,12 +469,10 @@ async function start() {
     void audio.play('power');
     return audio.wake(1500); // the animation and its sound start together, so it waits for a slow loudspeaker
   });
-  if (scene && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (scene && !still()) {
     void audio.play('boot');
     await playBoot(boot, scene, audio.skipBoot);
-  } else {
-    void scene?.show(null);
-  }
+  } else void scene?.show(null);
   boot.hidden = true;
   update('menu');
 }

@@ -34,7 +34,7 @@ const TURNS: Record<SectionId, Quaternion> = {
   projects: euler(0, -Math.PI / 2), // right face
 };
 const IDS = Object.keys(TURNS) as SectionId[];
-export const TITLES: Record<SectionId, string> = {
+const TITLES: Record<SectionId, string> = {
   experience: 'Experience',
   projects: 'Projects',
   skills: 'Skills',
@@ -100,7 +100,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
   const shell = new RoundedBoxGeometry(2, 2, 2, 6, RADIUS);
   const glass = glassMaterial();
   const body = new Mesh(shell, glass);
-  body.renderOrder = 0;
   const tiles = createTiles();
   tiles.mesh.renderOrder = 1;
   cube.add(body);
@@ -161,7 +160,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
 
   const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   let still = motionQuery.matches;
-  let disposed = false;
   const tweens = new Map<string, Tween>();
 
   /** A new tween with the same key replaces the old one, whose promise still resolves. */
@@ -230,7 +228,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
   let timer = 0;
   const asleep = () => !cubeAlpha && !mark.group.visible && !tweens.size;
   function run() {
-    if (disposed) return;
     if (document.hidden || still) {
       renderer.setAnimationLoop(null);
       clearTimeout(timer);
@@ -261,18 +258,15 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
     draw(performance.now());
   }
 
-  const onMotionChange = () => {
-    still = motionQuery.matches;
-    run();
-  };
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  new ResizeObserver(resize).observe(canvas);
   addEventListener('resize', resize); // also catches devicePixelRatio changes
   document.addEventListener('visibilitychange', run);
-  motionQuery.addEventListener('change', onMotionChange);
+  motionQuery.addEventListener('change', () => {
+    still = motionQuery.matches;
+    run();
+  });
   // The face text needs the web font.
-  void Promise.all(['800 60px "M PLUS 1p"'].map((font) => document.fonts.load(font))).then(() => {
-    if (disposed) return;
+  void document.fonts.load('800 60px "M PLUS 1p"').then(() => {
     paint();
     draw(performance.now());
   });
@@ -365,7 +359,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
       };
     },
     async show(section) {
-      if (disposed) return;
       burst = 0;
       mark.fade(0);
       void to('cube', 200, cubeAlpha, 1, (v) => (cubeAlpha = v));
@@ -419,7 +412,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
       return target;
     },
     async open() {
-      if (disposed) return;
       void to('burst', 460, 0, 1, (v) => (burst = v));
       void to('zoom', 420, zoom, 1.22, (v) => (zoom = v));
       await to('cube', 420, cubeAlpha, 0, (v) => (cubeAlpha = v));
@@ -435,7 +427,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
       run();
     },
     async close() {
-      if (disposed) return;
       burst = 0;
       gather = 0;
       wobble = 1;
@@ -446,29 +437,6 @@ export function createScene(canvas: HTMLCanvasElement, content: Faces): CubeScen
     highlight(section) {
       bright = section;
       run();
-    },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      renderer.setAnimationLoop(null);
-      clearTimeout(timer);
-      observer.disconnect();
-      removeEventListener('resize', resize);
-      document.removeEventListener('visibilitychange', run);
-      motionQuery.removeEventListener('change', onMotionChange);
-      tweens.forEach((item) => item.resolve());
-      tweens.clear();
-      for (const mesh of [...Object.values(labels), ...Object.values(faces)]) {
-        mesh.material.map?.dispose();
-        mesh.material.dispose();
-      }
-      [shell, square, strip].forEach((g) => g.dispose());
-      glass.uniforms.light.value.dispose();
-      glass.uniforms.blocks.value.dispose();
-      glass.dispose();
-      tiles.dispose();
-      mark.dispose();
-      renderer.dispose();
     },
   };
 }

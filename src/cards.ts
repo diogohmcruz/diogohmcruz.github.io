@@ -1,12 +1,12 @@
 import { want } from './pictures';
 
 export interface Cards {
-  /** Move the cursor with an arrow key. The result is false when there is no file on that side. */
-  move(key: string): boolean;
+  /** Move the cursor with an arrow key. */
+  move(key: string): void;
   /** Get the pictures. `now`: the panel opens, so its cubes come first. */
   load(now?: boolean): void;
   /** The files fly in from a place on the screen. */
-  enter(from?: { x: number; y: number }): void;
+  enter(from: { x: number; y: number }): void;
 }
 
 /** The memory cards of a panel: a cursor on the pictures, and the details of the selected file below them. */
@@ -89,17 +89,15 @@ export function createCards(panel: HTMLElement, onMove: () => void): Cards {
       const next = spots
         .filter((spot) => (across ? spot.y === from.y && (spot.x - from.x) * step > 0 : spot.side === from.side && (spot.y - from.y) * step > 0))
         .sort((a, b) => Math.abs(a.y - from.y) - Math.abs(b.y - from.y) || Math.abs(a.x - from.x) - Math.abs(b.x - from.x))[0];
-      if (!next) return false;
+      if (!next) return;
       next.file.link.focus({ preventScroll: true });
       next.file.link.scrollIntoView({ block: 'nearest' });
-      return true;
     },
     load(now = false) {
       want([...icons(panel, '.art'), ...wide(current)], now);
       want(icons(panel, '.poster'));
     },
     enter(from) {
-      if (!from) return;
       for (const { link } of files) {
         const box = link.getBoundingClientRect();
         link.style.setProperty('--from', `${from.x - box.left - box.width / 2}px, ${from.y - box.top - box.height / 2}px`);

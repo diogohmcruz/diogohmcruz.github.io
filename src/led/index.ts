@@ -1,3 +1,4 @@
+import { still } from '../still';
 import { layout } from './font';
 
 interface Dot {
@@ -63,7 +64,7 @@ let stop: (() => void) | null = null;
  */
 export function assemble(elements: HTMLElement[], origin?: { x: number; y: number; radius: number }): Promise<void> {
   stop?.();
-  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  if (document.hidden || still()) return Promise.resolve();
 
   const parts: { x: number; y: number; dx: number; dy: number; wait: number; size: number; color: string }[] = [];
   for (const element of elements) {
@@ -121,7 +122,7 @@ export function assemble(elements: HTMLElement[], origin?: { x: number; y: numbe
       g.clearRect(0, 0, innerWidth, innerHeight);
       let color = '';
       for (const part of parts) {
-        const t = Math.min(1, Math.max(0, (time - part.wait) / (1 - 0.5)));
+        const t = Math.min(1, Math.max(0, (time - part.wait) / 0.5));
         if (t === 0 && !origin) continue;
         const left = (1 - t) ** 3;
         const a = left * turn;

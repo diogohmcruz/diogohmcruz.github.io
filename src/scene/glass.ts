@@ -2,7 +2,6 @@ import {
   Color,
   DataTexture,
   DataUtils,
-  FrontSide,
   HalfFloatType,
   LinearFilter,
   Matrix3,
@@ -70,7 +69,6 @@ export function glassMaterial() {
   picture.unpackAlignment = 1;
 
   return new ShaderMaterial({
-    side: FrontSide,
     transparent: true,
     depthWrite: false,
     uniforms: {

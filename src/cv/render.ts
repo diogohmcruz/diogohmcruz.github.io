@@ -149,7 +149,7 @@ export function renderCv(cv: CV): string {
   const about =
     `${label('Name')}${led('h3', cv.name)}${label('Role')}${led('p', cv.title, 'dim')}` +
     `<p class="text">${esc(cv.summary)}</p><p class="text">${esc(cv.location)}</p>` +
-    `<ul class="slots">${slot('./cv.pdf', 'Download CV', 'download', 'PDF file', ' class="download-cv" download')}` +
+    `<ul class="slots">${slot('./cv.pdf', 'Download CV', 'download', 'PDF file', ' download')}` +
     `${cv.links.map((l) => slot(l.url, l.label, picture(l.url, l.label), l.url.replace(/^(https?:\/\/|mailto:)/, ''))).join('')}</ul>`;
 
   return [
